@@ -347,23 +347,25 @@ function publicWrite(payload) {
     const priorLogCount=state.logs.length;
     let submitted=false,checking=false,done=false;
     const timer=setTimeout(()=>finish(new Error('Save could not be confirmed. Refresh to check the Sheet.')),70000);
-    function finish(error,value){clearTimeout(timer);window.removeEventListener('message',onMessage);frame.remove();form.remove();error?reject(error):resolve(value)}
-    function onMessage(event){if(done||!/^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|google\.com)$/.test(event.origin)||event.data?.type!=='lead-desk-save'||event.data.requestId!==id)return;done=true;const result=event.data.result;result?.ok?finish(null,result):finish(new Error(result?.error||'Save failed'))}
+    let backup=setTimeout(verify,12000);
+    function finish(error,value){clearTimeout(timer);clearTimeout(backup);window.removeEventListener('message',onMessage);frame.remove();form.remove();error?reject(error):resolve(value)}
+    function onMessage(event){if(done||event.source!==frame.contentWindow||event.data?.type!=='lead-desk-save'||event.data.requestId!==id)return;done=true;const result=event.data.result;result?.ok?finish(null,result):finish(new Error(result?.error||'Save failed'))}
     async function verify(){
       if(!submitted||checking||done)return;
       checking=true;
-      for(let attempt=0;attempt<2&&!done;attempt++){
-        try {
+      try {
           const data=await publicRead();
+          if(done)return;
+          if(!data?.ok)throw new Error(data?.error||'The Sheet did not respond');
           const headers=(data.logs?.[0]||[]).map(text),afterIndex=headers.indexOf('After'),nameIndex=headers.indexOf('Business Name'),actorIndex=headers.indexOf('User Email');
           const match=(data.logs||[]).slice(priorLogCount+1).some(row=>{
             if(row[nameIndex]!==payload.business||row[actorIndex]!==payload.actor)return false;
             try {const after=JSON.parse(row[afterIndex]);return Object.entries(payload.changes).every(([name,value])=>after[name]===String(value))} catch{return false}
           });
           if(match){done=true;finish(null,{ok:true});return}
-        } catch(error){if(attempt===1){done=true;finish(error);return}}
-      }
-      if(!done){done=true;finish(new Error('The Sheet did not confirm this save. Refresh before trying again.'))}
+      } catch(error) { /* The write may still be running. Keep polling until the timeout. */ }
+      checking=false;
+      if(!done)backup=setTimeout(verify,5000);
     }
     frame.addEventListener('load',verify);
     window.addEventListener('message',onMessage);submitted=true;form.submit();
@@ -378,7 +380,7 @@ async function saveLeadPublic(lead,changes) {
   if(result.after?.Contacted)lead.Contacted=result.after.Contacted==='true'?'TRUE':'FALSE';
   if(result.after?.['Last Contacted'])lead['Last Contacted']=result.after['Last Contacted'];
   $('details').close();setNotice(`Saved ${cell(lead,'Business Name')} to Google Sheets.`);applyFilters();
-  loadPublic();
+  loadPublic(true);
 }
 async function saveLead() {
   const lead=state.activeLead, form=$('lead-form'), button=$('save-lead');
@@ -432,8 +434,8 @@ async function saveLead() {
   }catch(error){$('save-message').textContent=`Save failed: ${error.message}`}
   finally{button.disabled=false}
 }
-async function loadPublic() {
-  setNotice('');$('sync-label').textContent='Loading live leads…';
+async function loadPublic(preserveNotice=false) {
+  if(!preserveNotice)setNotice('');$('sync-label').textContent='Loading live leads…';
   try {
     const data=await publicRead();if(!data?.ok)throw new Error(data?.error||'The Sheet did not respond');
     state.leads=[];state.headersByTab={};
