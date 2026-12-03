@@ -234,7 +234,7 @@ function showDetails(lead) {
   const contacts=el('section','detail-section');contacts.append(el('h3','','Contact options'),contactLinks(lead));body.append(contacts);
   const form=el('form','lead-form');form.id='lead-form';form.addEventListener('submit',event=>event.preventDefault());
   form.append(formBlock('Call and follow-up',[
-    field('Call Status','Call status','select',['Not called','Called','No answer','Follow-up','Interested','Not interested','Closed']),
+    field('Call Status','Call status','select',['Not called','No answer','Connected','Interested','Follow up','Not interested','Wrong number','Do not call']),
     field('Follow-up Date & Time','Follow-up date and time','datetime-local'),
     field('Call Notes','Notes','textarea')
   ]));
