@@ -1,0 +1,96 @@
+"""Google Places search with the original bot's website/contact extraction."""
+import importlib.util
+import ipaddress
+from pathlib import Path
+import socket
+from urllib.parse import urljoin, urlparse
+
+
+class SearchCancelled(Exception):
+    pass
+
+
+def public_url(url):
+    parsed = urlparse(url)
+    if parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username or parsed.password:
+        raise ValueError('Only public HTTP(S) business websites can be inspected.')
+    if parsed.port not in (None, 80, 443):
+        raise ValueError('Nonstandard website port is not supported.')
+    addresses = socket.getaddrinfo(parsed.hostname, parsed.port or (443 if parsed.scheme == 'https' else 80), type=socket.SOCK_STREAM)
+    if not addresses or any(not ipaddress.ip_address(a[4][0]).is_global for a in addresses):
+        raise ValueError('Private/local website addresses are not allowed.')
+    return url
+
+
+class WebsiteRequests:
+    def __init__(self, session, requests, cancelled):
+        self.session, self.exceptions, self.cancelled = session, requests.exceptions, cancelled
+
+    def get(self, url, **kwargs):
+        kwargs.pop('allow_redirects', None)
+        kwargs['timeout'] = (5, 12)
+        for _ in range(5):
+            if self.cancelled.is_set():
+                raise SearchCancelled()
+            public_url(url)
+            response = self.session.get(url, allow_redirects=False, stream=True, **kwargs)
+            if response.is_redirect:
+                location = response.headers.get('Location', '')
+                response.close()
+                url = urljoin(url, location)
+                continue
+            try:
+                chunks, size = [], 0
+                for chunk in response.iter_content(65536):
+                    if self.cancelled.is_set():
+                        raise SearchCancelled()
+                    size += len(chunk)
+                    if size > 2_000_000:
+                        raise ValueError('Website is too large to inspect.')
+                    chunks.append(chunk)
+                response._content = b''.join(chunks)
+                response._content_consumed = True
+                return response
+            finally:
+                response.close()
+        raise ValueError('Too many website redirects.')
+
+
+class Finder:
+    def __init__(self, key, config, cancelled, reserve):
+        import requests
+        self.requests = requests
+        self.session = requests.Session()
+        self.session.trust_env = False
+        self.key, self.config, self.cancelled, self.reserve = key, config, cancelled, reserve
+        spec = importlib.util.spec_from_file_location('crm_bot_engine', Path(__file__).with_name('bot_engine.py'))
+        self.bot = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.bot)
+        self.bot.CITY = config['city']
+        self.bot.ONLY_SAVE_PROBLEMS = set(config['problems'])
+        self.bot.requests = WebsiteRequests(self.session, requests, cancelled)
+
+    def search(self, profession, area):
+        if self.cancelled.is_set():
+            raise SearchCancelled()
+        self.reserve()
+        try:
+            response = self.session.post('https://places.googleapis.com/v1/places:searchText',
+                headers={'X-Goog-Api-Key': self.key, 'X-Goog-FieldMask':
+                    'places.id,places.displayName,places.formattedAddress,places.googleMapsUri,places.nationalPhoneNumber,places.internationalPhoneNumber,places.websiteUri,places.businessStatus'},
+                json={'textQuery': f'{profession} in {area}, {self.config["city"]}',
+                      'pageSize': self.config['max_results'], 'languageCode': 'en', 'regionCode': self.config['region']}, timeout=(5, 25))
+        except self.requests.RequestException:
+            raise ValueError('Google Places could not be reached. The search stopped without an automatic retry.') from None
+        if not response.ok:
+            raise ValueError(f'Google Places returned HTTP {response.status_code}. Check Places API enablement, key restrictions, billing and quota.')
+        places = response.json().get('places', [])
+        for place in places:
+            if self.cancelled.is_set():
+                raise SearchCancelled()
+            row = self.bot.make_row(place, area, profession)
+            if row:
+                yield dict(zip(self.bot.SHEET_HEADERS, row))
+
+    def close(self):
+        self.session.close()

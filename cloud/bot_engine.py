@@ -1,0 +1,279 @@
+"""Website/contact extraction adapted from the existing lead finding bot. No credentials or sheet writes."""
+
+import re, time
+from html import unescape
+
+from datetime import datetime
+
+import requests
+
+CITY = "Mumbai"
+
+WEBSITE_TIMEOUT_SECONDS = 15
+
+ONLY_SAVE_PROBLEMS = {"SOCIAL_MEDIA_AS_WEBSITE"}
+
+SHEET_HEADERS = [
+    "Timestamp", "City", "Area", "Profession", "Business Name",
+    "Owner Name", "Phone Number", "Email", "WhatsApp", "Instagram Handle",
+    "Social Media Link", "Website URL", "Website Problem", "Google Maps URL", "Address", "Google Place ID"
+]
+
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/125.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9"
+}
+
+PARKED_KEYWORDS = [
+    "this domain is for sale", "buy this domain", "domain is parked",
+    "parked domain", "parkingcrew", "hugedomains", "afternic",
+    "sedo", "bodis", "godaddy auctions", "related searches"
+]
+
+HOSTING_EXPIRED_KEYWORDS = [
+    "account suspended", "this account has been suspended",
+    "hosting expired", "web hosting expired", "hosting account expired",
+    "domain suspended", "website suspended", "site suspended",
+    "this site has been suspended", "default web site page",
+    "apache2 ubuntu default page", "plesk default page",
+    "cpanel", "cgi-sys/suspendedpage.cgi", "bandwidth limit exceeded"
+]
+
+SOCIAL_MEDIA_DOMAINS = (
+    "facebook.com", "fb.com", "instagram.com", "linktr.ee", "wa.me",
+    "api.whatsapp.com", "whatsapp.com"
+)
+
+SOCIAL_LINK_RE = re.compile(
+    r"https?://(?:www\.)?(?:facebook\.com|fb\.com|instagram\.com)/[^\s\"'<>]+",
+    re.IGNORECASE
+)
+
+BUSINESS_SIGNALS = [
+    "contact", "about us", "services", "booking", "appointment",
+    "call us", "address", "whatsapp", "menu", "clinic", "hospital",
+    "restaurant", "law firm", "real estate", "builder", "gym", "salon"
+]
+
+def clean(x):
+    return re.sub(r"\s+", " ", str(x or "")).strip()
+
+def normalize_url(url):
+    url = clean(url)
+
+    if not url:
+        return ""
+
+    return url if url.startswith("http") else f"https://{url}"
+
+def fetch_website(url):
+    start = time.time()
+
+    try:
+        res = requests.get(
+            normalize_url(url),
+            headers=HEADERS,
+            timeout=WEBSITE_TIMEOUT_SECONDS,
+            allow_redirects=True
+        )
+
+        return res, round(time.time() - start, 2), ""
+
+    except requests.exceptions.SSLError as e:
+        return None, "", f"SSL error: {e}"
+
+    except Exception as e:
+        return None, "", str(e)
+
+def is_social_media_url(url):
+    url = normalize_url(url).lower()
+    return any(domain in url for domain in SOCIAL_MEDIA_DOMAINS)
+
+def first_social_link(html):
+    match = SOCIAL_LINK_RE.search(html or "")
+    return clean(match.group(0)) if match else ""
+
+def is_parked_domain(html):
+    html = re.sub(r'<(script|style)\b[^>]*>.*?</\1\s*>', ' ', html.lower(), flags=re.S)
+    visible = ' '.join(unescape(re.sub(r'<[^>]*>', ' ', html)).split())
+    if sum(signal in visible for signal in BUSINESS_SIGNALS) >= 2:
+        return False
+    explicit = ('this domain is for sale', 'this domain may be for sale',
+                'this domain is parked', 'this domain name is for sale',
+                'this domain is registered and parked')
+    return any(phrase in visible for phrase in explicit)
+
+def is_hosting_expired(html):
+    html = html.lower()
+    return any(x in html for x in HOSTING_EXPIRED_KEYWORDS)
+
+def check_website(url):
+    if not url:
+        return "NO_WEBSITE", "", "", "Google Places did not return a website"
+
+    if is_social_media_url(url):
+        return "SOCIAL_MEDIA_AS_WEBSITE", "", normalize_url(url), "Google website field points to social media"
+
+    res, load_time, err = fetch_website(url)
+
+    if res is None:
+        verify = ('certificate_verify_failed', 'certificate verify failed')
+        if err.startswith('SSL error:') and any(mark in err.lower() for mark in verify):
+            retry, _, retry_error = fetch_website(url)
+            if retry is None and retry_error.startswith('SSL error:') and any(mark in retry_error.lower() for mark in verify):
+                return "BAD_SSL", load_time, "", "Certificate verification failed twice"
+            if retry is not None:
+                res = retry
+        if res is None:
+            return "UNVERIFIED", load_time, "", "Could not reliably verify the website"
+
+    final_url = clean(getattr(res, "url", ""))
+    if is_social_media_url(final_url):
+        return "SOCIAL_MEDIA_AS_WEBSITE", load_time, final_url, "Website redirects to social media"
+    if res.status_code >= 500:
+        retry, _, _ = fetch_website(url)
+        if retry is not None and retry.status_code >= 500:
+            return "WEBSITE_DOWN", load_time, "", "Server returned an error twice"
+        return "UNVERIFIED", load_time, "", "Server error could not be reproduced"
+    if not res.ok:
+        return "UNVERIFIED", load_time, "", "Website denied or did not serve the requested page"
+
+    html = res.text.lower()
+    social_link = first_social_link(res.text)
+
+    if is_hosting_expired(html):
+        return "HOSTING_EXPIRED", load_time, social_link, "Expired/suspended hosting detected"
+
+    if is_parked_domain(html):
+        retry, _, _ = fetch_website(url)
+        if retry is not None and retry.ok and is_parked_domain(retry.text):
+            return "DOMAIN_PARKED", load_time, social_link, "Explicit parking page found twice"
+        return "UNVERIFIED", load_time, social_link, "Parking page could not be reproduced"
+
+    return "WEBSITE_WORKING", load_time, social_link, "Website is working, skipped"
+
+WHATSAPP_RE = re.compile(
+    r"(?:wa\.me|api\.whatsapp\.com/send\?phone=|whatsapp://send\?phone=)[/=]?(\d{7,15})",
+    re.IGNORECASE
+)
+
+INSTAGRAM_RE = re.compile(
+    r"(?:https?://)?(?:www\.)?instagram\.com/([A-Za-z0-9_.]+)/?",
+    re.IGNORECASE
+)
+
+EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
+
+BAD_EMAIL_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif")
+
+BAD_EMAIL_DOMAINS = ("example.com", "sentry.io", "wixpress.com", "domain.com")
+
+def _parse_emails(text):
+    found = EMAIL_RE.findall(text)
+    return [
+        e for e in found
+        if not any(e.lower().endswith(s) for s in BAD_EMAIL_SUFFIXES)
+        and not any(d in e.lower() for d in BAD_EMAIL_DOMAINS)
+    ]
+
+def extract_email(base_url):
+    if not base_url:
+        return ""
+    base = normalize_url(base_url).rstrip("/")
+    pages_to_try = [base, f"{base}/contact", f"{base}/contact-us", f"{base}/about"]
+    seen = set()
+    for url in pages_to_try:
+        if url in seen:
+            continue
+        seen.add(url)
+        try:
+            res = requests.get(url, headers=HEADERS, timeout=10, allow_redirects=True)
+            emails = _parse_emails(res.text)
+            if emails:
+                return emails[0]
+        except Exception:
+            pass
+    return ""
+
+def extract_whatsapp(html):
+    if not html:
+        return ""
+    match = WHATSAPP_RE.search(html)
+    if match:
+        number = match.group(1).lstrip("0")
+        return f"+{number}" if not number.startswith("+") else number
+    return ""
+
+def extract_instagram_handle(social_link):
+    if not social_link:
+        return ""
+    match = INSTAGRAM_RE.search(social_link)
+    if match:
+        handle = match.group(1).strip("_.")
+        skip = {"p", "reel", "stories", "explore", "tv", "accounts", "shoppingbag"}
+        if handle.lower() not in skip:
+            return f"@{handle}"
+    return ""
+
+def place_name(place):
+    return clean(place.get("displayName", {}).get("text", ""))
+
+def place_phone(place):
+    return clean(
+        place.get("nationalPhoneNumber")
+        or place.get("internationalPhoneNumber")
+    )
+
+def make_row(place, area, profession):
+    name = place_name(place)
+    address = clean(place.get("formattedAddress"))
+    maps_url = clean(place.get("googleMapsUri"))
+    status = clean(place.get("businessStatus"))
+    phone = place_phone(place)
+    website = clean(place.get("websiteUri"))
+
+    if status and status != "OPERATIONAL":
+        return None
+
+    problem, load_time, social_link, _ = check_website(website)
+
+    if problem not in ONLY_SAVE_PROBLEMS:
+        return None
+
+    # Fetch page once and reuse HTML for all contact extractions
+    page_html = ""
+    if website and not is_social_media_url(website):
+        try:
+            r, _, _ = fetch_website(website)
+            if r:
+                page_html = r.text
+        except Exception:
+            pass
+
+    emails = _parse_emails(page_html)
+    email = emails[0] if emails else extract_email(website)
+    whatsapp = extract_whatsapp(page_html)
+    instagram_handle = extract_instagram_handle(social_link)
+
+    if not any((phone, email, whatsapp, instagram_handle, social_link)):
+        return None
+
+    return [
+        datetime.now().strftime("%Y-%m-%d"),
+        CITY,
+        area,
+        profession,
+        name,
+        "",
+        phone,
+        email,
+        whatsapp,
+        instagram_handle,
+        social_link,
+        website,
+        problem,
+        maps_url,
+        address,
+        clean(place.get("id"))
+    ]

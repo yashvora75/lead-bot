@@ -12,6 +12,18 @@ The New, Contacted, Ongoing, and Closed views are calculated from Sheet fields, 
 
 Anyone with the published CRM or Apps Script URL can read the lead data and submit permitted edits. The caller selector labels changes as Yash or Priyamvada but does not verify identity. Activity records therefore cannot prove who made a change and can be altered by Sheet editors. Do not put a password, service account key, Places API key, or Sheet export in this repository.
 
+## Cloud lead finder
+
+Use **Run cloud finder** in the CRM, sign in to GitHub with repository write access, and choose **Run workflow** on the main branch. GitHub runs the search even if your PC is off. Refresh the CRM after the run completes.
+
+Set these values in GitHub repository **Settings → Secrets and variables → Actions**:
+
+- `PLACES_API_KEY` for Places API (New).
+- `SHEETS_SERVICE_ACCOUNT_JSON` for a dedicated service account with Editor access to the shared lead Sheet only.
+- `LEADS_SHEET_ID` for that Sheet.
+
+The workflow adds confirmed Bad SSL and Domain Parked leads with a phone or social contact to **CRM Discoveries**. Email discovery, email-only leads, and Gmail outreach belong to localhost. Google Places charges may apply.
+
 ## Local preview
 
 Run `python -m http.server 8080` in this directory and open `http://localhost:8080`. The page uses the same live Sheet service as the published site.
