@@ -1,4 +1,9 @@
-"""Run a bounded discovery job and publish only shared contact fields."""
+"""Run a bounded discovery job.
+
+Leads with a phone or social contact go to the shared 'CRM Discoveries' tab (public CRM).
+Email-only leads go to the hidden 'Private Email Leads' tab, which the public CRM never reads
+and only the local CRM imports. Email addresses are never printed in logs.
+"""
 import json
 import os
 import re
@@ -7,11 +12,16 @@ import threading
 from finder import Finder
 
 TAB = 'CRM Discoveries'
+PRIVATE_TAB = 'Private Email Leads'
 HEADERS = ['Business Name','Profession','City','Area','Phone Number','WhatsApp',
     'Instagram Handle','Social Media Link','Website URL','Website Problem','Google Maps URL',
     'Address','Google Place ID','Call Notes','Lead Stage','Follow-up Date & Time',
     'Deal Amount','Deal Currency','Payment Status']
-ISSUES = {'BAD_SSL', 'DOMAIN_PARKED'}
+PRIVATE_HEADERS = ['Business Name','Profession','City','Area','Email','Website URL',
+    'Website Problem','Google Maps URL','Address','Google Place ID']
+ALLOWED_PROBLEMS = {'BAD_SSL', 'DOMAIN_PARKED', 'HOSTING_EXPIRED', 'WEBSITE_DOWN'}
+CONTACT_FIELDS = ('Phone Number', 'WhatsApp', 'Instagram Handle', 'Social Media Link')
+MAX_SEARCHES = 40
 
 
 def identity(row):
@@ -21,52 +31,94 @@ def identity(row):
     return ('place',place) if place else ('business',business,website)
 
 
-def shared_row(record):
-    if (record.get('Website Problem') not in ISSUES or not record.get('Website URL')
-        or not record.get('Business Name') or not any(record.get(field) for field in HEADERS[4:8])):
+def shared_row(record, problems):
+    if (record.get('Website Problem') not in problems or not record.get('Website URL')
+        or not record.get('Business Name') or not any(record.get(field) for field in CONTACT_FIELDS)):
         return None
     return [record.get(field,'') for field in HEADERS[:13]]
 
 
-def publish(sheet, results):
-    seen, target = set(), None
+def private_row(record, problems):
+    if (record.get('Website Problem') not in problems or not record.get('Website URL')
+        or not record.get('Business Name') or not record.get('Email')
+        or any(record.get(field) for field in CONTACT_FIELDS)):
+        return None
+    return [record.get(field,'') for field in PRIVATE_HEADERS]
+
+
+def ensure_private_tab(sheet, tab):
+    if tab is None:
+        tab = sheet.add_worksheet(title=PRIVATE_TAB, rows=1000, cols=len(PRIVATE_HEADERS))
+        tab.update(values=[PRIVATE_HEADERS], range_name='A1', value_input_option='RAW')
+    if not tab._properties.get('hidden'):
+        tab.hide()
+    return tab
+
+
+def publish(sheet, results, problems, include_email_only):
+    seen, target, private = set(), None, None
     for tab in sheet.worksheets():
-        if tab._properties.get('hidden') or tab.title in ('Archive - Mixed Leads','Activity Log'):
+        if tab.title == PRIVATE_TAB:
+            private = tab
+        elif tab._properties.get('hidden') or tab.title in ('Archive - Mixed Leads','Activity Log'):
             continue
         values = tab.get_all_values()
         if tab.title == TAB:
             target = tab
             if not values or values[0] != HEADERS:
                 raise ValueError('Unexpected CRM Discoveries headers.')
+        if tab.title == PRIVATE_TAB and values and values[0] != PRIVATE_HEADERS:
+            raise ValueError('Unexpected Private Email Leads headers.')
         if values:
             seen.update(identity(dict(zip(values[0],row))) for row in values[1:])
-    rows = []
+    shared, hidden = [], []
     for record in results:
-        row = shared_row(record)
         key = identity(record)
-        if row and key not in seen:
-            rows.append(row)
+        if key in seen:
+            continue
+        row = shared_row(record, problems)
+        if row:
+            shared.append(row)
             seen.add(key)
-    if not rows:
-        return 0
-    if target is None:
-        target = sheet.add_worksheet(title=TAB, rows=1000, cols=len(HEADERS))
-        target.update(values=[HEADERS], range_name='A1', value_input_option='RAW')
-    target.append_rows(rows, value_input_option='RAW', table_range='A1:S')
-    return len(rows)
+            continue
+        if include_email_only:
+            row = private_row(record, problems)
+            if row:
+                hidden.append(row)
+                seen.add(key)
+    if shared:
+        if target is None:
+            target = sheet.add_worksheet(title=TAB, rows=1000, cols=len(HEADERS))
+            target.update(values=[HEADERS], range_name='A1', value_input_option='RAW')
+        target.append_rows(shared, value_input_option='RAW', table_range='A1:S')
+    if hidden:
+        private = ensure_private_tab(sheet, private)
+        private.append_rows(hidden, value_input_option='RAW', table_range='A1:J')
+    return len(shared), len(hidden)
+
+
+def split_list(name, default=''):
+    return list(dict.fromkeys(p.strip() for p in os.environ.get(name, default).split(',') if p.strip()))
 
 
 def main():
     import gspread
     from google.oauth2.service_account import Credentials
+    problems = {p.upper() for p in split_list('SEARCH_PROBLEMS', 'BAD_SSL,DOMAIN_PARKED')}
+    include_email_only = os.environ.get('INCLUDE_EMAIL_ONLY', 'false').strip().lower() == 'true'
     config = {'city':os.environ.get('SEARCH_CITY','').strip(),
               'region':os.environ.get('SEARCH_REGION','').strip().upper(),
-              'max_results':int(os.environ.get('SEARCH_SIZE','10')), 'problems':sorted(ISSUES)}
-    categories = list(dict.fromkeys(p.strip() for p in os.environ.get('SEARCH_CATEGORIES','').split(',') if p.strip()))
+              'max_results':int(os.environ.get('SEARCH_SIZE','10')), 'problems':sorted(problems)}
+    categories = split_list('SEARCH_CATEGORIES')
+    areas = split_list('SEARCH_AREAS') or [config['city']]
     if not config['city'] or len(config['city'])>120 or not re.fullmatch('[A-Z]{2}',config['region']):
         raise ValueError('Enter a city and two-letter country code.')
     if not 1 <= len(categories) <= 10 or any(len(p)>120 for p in categories) or not 1 <= config['max_results'] <= 20:
         raise ValueError('Use 1–10 categories and 1–20 results per category.')
+    if not problems or not problems <= ALLOWED_PROBLEMS:
+        raise ValueError('Problems must be from: ' + ', '.join(sorted(ALLOWED_PROBLEMS)))
+    if len(areas) > 10 or any(len(a)>120 for a in areas) or len(categories)*len(areas) > MAX_SEARCHES:
+        raise ValueError(f'Use up to 10 areas and at most {MAX_SEARCHES} category/area searches.')
     required = ('PLACES_API_KEY','SHEETS_SERVICE_ACCOUNT_JSON','LEADS_SHEET_ID')
     if any(not os.environ.get(key) for key in required):
         raise ValueError('Configure the three GitHub Actions repository secrets before running.')
@@ -78,18 +130,20 @@ def main():
     count = 0
     def reserve():
         nonlocal count
-        if count >= 10:
+        if count >= MAX_SEARCHES:
             raise ValueError('Search request cap reached.')
         count += 1
     finder = Finder(os.environ['PLACES_API_KEY'],config,threading.Event(),reserve)
-    # The cloud workflow has no use for email addresses.
-    finder.bot._parse_emails = lambda _html: []
-    finder.bot.extract_email = lambda _url: ''
+    if not include_email_only:
+        # Email discovery only runs when private email-only leads are requested.
+        finder.bot._parse_emails = lambda _html: []
+        finder.bot.extract_email = lambda _url: ''
     try:
         for category in categories:
-            # Publish per category so completed work survives a later failure.
-            saved = publish(sheet,list(finder.search(category,config['city'])))
-            print(f'Query {count}: {saved} new shared leads saved.')
+            for area in areas:
+                # Publish per search so completed work survives a later failure.
+                shared, hidden = publish(sheet, list(finder.search(category, area)), problems, include_email_only)
+                print(f'Search {count}: {shared} shared leads, {hidden} private email leads saved.')
     finally:
         finder.close()
 

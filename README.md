@@ -22,7 +22,7 @@ Set these values in GitHub repository **Settings → Secrets and variables → A
 - `SHEETS_SERVICE_ACCOUNT_JSON` for a dedicated service account with Editor access to the shared lead Sheet only.
 - `LEADS_SHEET_ID` for that Sheet.
 
-The workflow adds confirmed Bad SSL and Domain Parked leads with a phone or social contact to **CRM Discoveries**. Email discovery, email-only leads, and Gmail outreach belong to localhost. Google Places charges may apply.
+The workflow adds confirmed leads with a phone or social contact to **CRM Discoveries**. Choose problems (Bad SSL, Domain Parked, Hosting Expired, Website Down), optional localities, and whether to include email-only leads. Email-only leads are saved to a **hidden** `Private Email Leads` tab that this site and the Apps Script never read (`Code.gs` also excludes it by name); only the local CRM imports it. After changing `Code.gs`, redeploy the Apps Script web app. Gmail outreach belongs to localhost. Google Places charges may apply.
 
 ## Local preview
 

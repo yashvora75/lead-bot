@@ -2,7 +2,7 @@
 // This endpoint is intentionally public. Anyone who knows the URL can read and edit leads.
 const SHEET_ID = '1xBZj0GIoIcu5jwv5SQzdOynKDdO97zPi6g2oZTrqI6w';
 const LOG_TAB = 'Activity Log';
-const EXCLUDED_TABS = ['Archive - Mixed Leads', LOG_TAB];
+const EXCLUDED_TABS = ['Archive - Mixed Leads', 'Private Email Leads', LOG_TAB];
 const EDIT_FIELDS = ['Call Notes','Call Status','Follow-up Date & Time','Lead Stage','Deal Sealed','Client Onboarded','Deal Amount','Deal Currency','Payment Status','Amount Paid','Deal Sealed Date'];
 const LOG_HEADERS = ['Timestamp','User Email','User ID','Action','Business Name','Lead Tab','Google Place ID','Changed Fields','Before','After'];
 

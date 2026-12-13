@@ -14,10 +14,23 @@ on:
         description: Business categories, comma separated (up to 10)
         required: true
         default: restaurants
+      areas:
+        description: Optional localities, comma separated (up to 10). Categories x areas must be 40 or fewer.
+        required: false
+        default: ''
+      problems:
+        description: Website problems to keep, comma separated (BAD_SSL, DOMAIN_PARKED, HOSTING_EXPIRED, WEBSITE_DOWN)
+        required: true
+        default: BAD_SSL,DOMAIN_PARKED
+      include_email_only:
+        description: Also find email-only leads and save them to the hidden private tab (local CRM only)
+        required: true
+        type: boolean
+        default: true
       max_results:
         description: Places per category (1–20)
         required: true
-        default: '10'
+        default: '20'
 permissions:
   contents: read
 concurrency:
@@ -42,6 +55,9 @@ jobs:
           SEARCH_REGION: ${{ inputs.region }}
           SEARCH_CATEGORIES: ${{ inputs.categories }}
           SEARCH_SIZE: ${{ inputs.max_results }}
+          SEARCH_AREAS: ${{ inputs.areas }}
+          SEARCH_PROBLEMS: ${{ inputs.problems }}
+          INCLUDE_EMAIL_ONLY: ${{ inputs.include_email_only }}
           PLACES_API_KEY: ${{ secrets.PLACES_API_KEY }}
           SHEETS_SERVICE_ACCOUNT_JSON: ${{ secrets.SHEETS_SERVICE_ACCOUNT_JSON }}
           LEADS_SHEET_ID: ${{ secrets.LEADS_SHEET_ID }}
