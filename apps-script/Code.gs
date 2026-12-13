@@ -96,8 +96,8 @@ function saveLead_(request) {
 const PRIVATE_TAB = 'Private Email Leads';
 const SEND_TZ = 'Asia/Kolkata';
 const DAILY_EMAIL_LIMIT = 100;   // Gmail also enforces its own rolling 24-hour quota; the lower of the two wins.
-const SEND_START_HOUR = 10;      // First email of each day goes out at 10:00 (SEND_TZ) or later.
-const SEND_END_HOUR = 19;        // No sending from 19:00 until the next 10:00.
+const SEND_START_HOUR = 9;       // First email of each day goes out at 09:00 (SEND_TZ) or later.
+const SEND_END_HOUR = 19;        // No sending from 19:00 until the next 09:00.
 const EMAILS_PER_RUN = 10;       // Each 10-minute run sends at most this many, 20 s apart.
 const SEND_GAP_MS = 20000;
 const SENDER_NAME = 'Yash Vora';
