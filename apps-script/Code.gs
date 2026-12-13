@@ -128,7 +128,7 @@ function disableAutoSend() {
 function sendTestToMe() {
   const me = Session.getActiveUser().getEmail();
   const mail = buildEmail_({business: 'Sample Business', website: 'https://example.com', problem: 'BAD_SSL'});
-  GmailApp.sendEmail(me, '[Test] ' + mail.subject, mail.body, {name: SENDER_NAME});
+  GmailApp.sendEmail(me, '[Test] ' + mail.subject, mail.body, {name: SENDER_NAME, htmlBody: mail.html});
   Logger.log('Test email sent to ' + me);
 }
 
@@ -159,7 +159,71 @@ function buildEmail_(lead) {
     'Would you like me to share a suggested next step?\n\n' +
     'Best Regards,\nYash Vora\nPAP Web Solutions\n\n' +
     'If this isn\u2019t relevant, just reply "no" and I won\u2019t email you again.';
-  return {subject: 'Quick question about your website', body: body};
+  const subject = 'Quick question about your website';
+  return {subject: subject, body: body, html: brandedHtml_(subject, body, Session.getActiveUser().getEmail())};
+}
+
+// Same branded layout as the local CRM (pap-crm/app.py branded_email_html): navy header, orange borders,
+// portfolio box and "Reply to Yash" button.
+const PORTFOLIO_NAMES = {
+  'https://vistaarapaar.com': 'Vistaar Apaar',
+  'https://deltazen.co.in': 'Deltazen',
+  'https://antraasilver.com': 'Antraa Silver',
+  'https://brillbrainsconsultants.com': 'Brill Brains Consultants',
+  'https://yashvora75.github.io/nikhil-demo': 'Fair Formula Cosmetics',
+  'https://yashvora75.github.io/ga-demands': 'GA Demands'
+};
+
+function esc_(t) {
+  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function linkify_(line) {
+  let out = '', end = 0, m;
+  const re = /https?:\/\/[^\s<>"]+/gi;
+  while ((m = re.exec(line)) !== null) {
+    const url = m[0].replace(/[.,;:!?)]+$/, '');
+    out += esc_(line.slice(end, m.index)) + '<a href="' + esc_(url) + '">' + esc_(url) + '</a>' + esc_(m[0].slice(url.length));
+    end = m.index + m[0].length;
+  }
+  return out + esc_(line.slice(end));
+}
+
+function brandedHtml_(subject, body, replyAddress) {
+  const parts = [];
+  let portfolio = [];
+  const flush = () => {
+    if (portfolio.length) {
+      parts.push('<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#100b30;border:2px solid #ff4b16;margin:10px 0">' + portfolio.join('') + '</table>');
+      portfolio = [];
+    }
+  };
+  body.split('\n').forEach(line => {
+    const url = line.trim().replace(/\/+$/, '');
+    if (PORTFOLIO_NAMES[url]) {
+      portfolio.push('<tr><td style="padding:14px 16px;border-bottom:1px solid #34294f"><a href="' + esc_(line.trim()) +
+        '" style="color:#ffffff;font-weight:bold;text-decoration:none">' + PORTFOLIO_NAMES[url] + ' &#8599;</a></td></tr>');
+    } else {
+      flush();
+      parts.push(linkify_(line) + '<br>\n');
+    }
+  });
+  flush();
+  const content = parts.join('').replace(/(Best Regards,<br>\n)(Yash Vora)(<br>\nPAP Web Solutions)/, '$1<strong>$2</strong>$3');
+  const reply = esc_('mailto:' + replyAddress + '?subject=' + encodeURIComponent('Re: ' + subject));
+  return '<html lang="en"><body style="margin:0;font-family:Arial,sans-serif;color:#17122e;background:#f4f3f8">' +
+    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:20px 12px">' +
+    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#fff">' +
+    '<tr><td align="center" style="background:#100b30;color:#fff;border-bottom:6px solid #ff4b16;padding:30px 12px">' +
+    '<table role="presentation" cellspacing="0" cellpadding="0"><tr>' +
+    '<td valign="middle" style="padding-right:14px;font-family:Arial,sans-serif;font-size:50px;line-height:1;font-weight:900;white-space:nowrap;color:#ff4b16">P<span style="color:#fff">A</span>P</td>' +
+    '<td valign="middle" style="border-left:5px solid #ff4b16;padding-left:14px;font-family:Arial,sans-serif;font-size:18px;line-height:1.2;font-weight:bold;letter-spacing:1px;color:#fff">DIGITAL<br><span style="color:#ff4b16">MEDIA</span></td>' +
+    '</tr></table></td></tr>' +
+    '<tr><td style="padding:26px;font-size:16px;line-height:1.6"><h1 style="font-size:25px;line-height:1.25;margin:0 0 20px">' + esc_(subject) + '</h1>' +
+    content +
+    '<table role="presentation" cellspacing="0" cellpadding="0" style="margin-top:20px"><tr><td style="background:#ff4b16;border-radius:5px"><a href="' + reply +
+    '" style="display:inline-block;padding:12px 18px;color:#100b30;text-decoration:none;font-weight:bold">Reply to Yash</a></td></tr></table>' +
+    '</td></tr></table></td></tr></table></body></html>';
 }
 
 function sendQueuedEmails() {
@@ -193,7 +257,7 @@ function sendQueuedEmails() {
       const statusRange = sheet.getRange(rowNumber, col['Email Status'] + 1, 1, 4);
       try {
         const mail = buildEmail_({business: r[col['Business Name']], website: r[col['Website URL']], problem: r[col['Website Problem']]});
-        GmailApp.sendEmail(email, mail.subject, mail.body, {name: SENDER_NAME});
+        GmailApp.sendEmail(email, mail.subject, mail.body, {name: SENDER_NAME, htmlBody: mail.html});
         const found = GmailApp.search('in:sent to:' + email + ' newer_than:1d', 0, 1);
         statusRange.setValues([['sent', "'" + Utilities.formatDate(new Date(), SEND_TZ, 'yyyy-MM-dd HH:mm:ss'), found.length ? found[0].getId() : '', '']]);
         alreadyEmailed.add(email);
