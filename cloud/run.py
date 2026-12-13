@@ -21,7 +21,7 @@ PRIVATE_HEADERS = ['Business Name','Profession','City','Area','Email','Website U
     'Website Problem','Google Maps URL','Address','Google Place ID']
 ALLOWED_PROBLEMS = {'BAD_SSL', 'DOMAIN_PARKED', 'HOSTING_EXPIRED', 'WEBSITE_DOWN'}
 CONTACT_FIELDS = ('Phone Number', 'WhatsApp', 'Instagram Handle', 'Social Media Link')
-MAX_SEARCHES = 300
+MAX_SEARCHES = 5000
 
 
 def identity(row):
