@@ -22,6 +22,7 @@ PRIVATE_HEADERS = ['Business Name','Profession','City','Area','Email','Website U
 ALLOWED_PROBLEMS = {'BAD_SSL', 'DOMAIN_PARKED', 'HOSTING_EXPIRED', 'WEBSITE_DOWN'}
 CONTACT_FIELDS = ('Phone Number', 'WhatsApp', 'Instagram Handle', 'Social Media Link')
 MAX_SEARCHES = 5000
+FREE_MONTHLY_LIMIT = int(os.environ.get('FREE_MONTHLY_LIMIT', '7000'))  # Enterprise-tier free calls on Google's India pricing
 
 
 def identity(row):
@@ -108,6 +109,36 @@ def ticked(flags):
     return [value for key, value in flags.items() if os.environ.get(key, '').strip().lower() == 'true']
 
 
+class MonthlyLimitReached(Exception):
+    pass
+
+
+def google_month_used(info):
+    """Places requests this month from Cloud Monitoring, or None if it cannot be read."""
+    import requests
+    from datetime import datetime, timezone
+    from google.auth.transport.requests import Request
+    from google.oauth2.service_account import Credentials
+    try:
+        creds = Credentials.from_service_account_info(info, scopes=['https://www.googleapis.com/auth/cloud-platform'])
+        creds.refresh(Request())
+        now = datetime.now(timezone.utc)
+        start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        for metric in ('metric.type="maps.googleapis.com/service/v2/request_count" AND resource.type="maps.googleapis.com/Api" AND resource.label."service"="places.googleapis.com"',
+                       'metric.type="serviceruntime.googleapis.com/api/request_count" AND resource.type="consumed_api" AND resource.label."service"="places.googleapis.com"'):
+            res = requests.get(f"https://monitoring.googleapis.com/v3/projects/{info['project_id']}/timeSeries",
+                headers={'Authorization': 'Bearer ' + creds.token}, timeout=15,
+                params={'filter': metric, 'interval.startTime': start.isoformat().replace('+00:00', 'Z'),
+                        'interval.endTime': now.isoformat().replace('+00:00', 'Z'), 'aggregation.alignmentPeriod': '86400s',
+                        'aggregation.perSeriesAligner': 'ALIGN_DELTA', 'aggregation.crossSeriesReducer': 'REDUCE_SUM'})
+            if res.status_code == 200:
+                return sum(int(float(v.get('int64Value', v.get('doubleValue', 0)) or 0))
+                           for item in res.json().get('timeSeries', []) for point in item.get('points', []) for v in [point.get('value', {})])
+    except Exception:
+        pass
+    return None
+
+
 def split_list(name, default=''):
     return list(dict.fromkeys(p.strip() for p in os.environ.get(name, default).split(',') if p.strip()))
 
@@ -134,28 +165,51 @@ def main():
     required = ('PLACES_API_KEY','SHEETS_SERVICE_ACCOUNT_JSON','LEADS_SHEET_ID')
     if any(not os.environ.get(key) for key in required):
         raise ValueError('Configure the three GitHub Actions repository secrets before running.')
-    creds = Credentials.from_service_account_info(json.loads(os.environ['SHEETS_SERVICE_ACCOUNT_JSON']),
-        scopes=['https://www.googleapis.com/auth/spreadsheets'])
+    info = json.loads(os.environ['SHEETS_SERVICE_ACCOUNT_JSON'])
+    creds = Credentials.from_service_account_info(info, scopes=['https://www.googleapis.com/auth/spreadsheets'])
     client = gspread.authorize(creds)
     client.set_timeout(25)
     sheet = client.open_by_key(os.environ['LEADS_SHEET_ID'])
-    count = 0
+    baseline = google_month_used(info)
+    if baseline is None:
+        raise ValueError('Could not read this month\'s Google usage, so the run was not started.')
+    print(f'Google Places used this month before this run: {baseline} of {FREE_MONTHLY_LIMIT} free.')
+    state = {'count': 0, 'baseline': baseline, 'live': baseline}
     def reserve():
-        nonlocal count
-        if count >= MAX_SEARCHES:
+        if state['count'] >= MAX_SEARCHES:
             raise ValueError('Search request cap reached.')
-        count += 1
+        if state['count'] and state['count'] % 50 == 0:
+            live = google_month_used(info)
+            if live is not None:
+                state['live'] = live
+        used = max(state['live'], state['baseline'] + state['count'])
+        if used >= FREE_MONTHLY_LIMIT:
+            raise MonthlyLimitReached()
+        state['count'] += 1
     finder = Finder(os.environ['PLACES_API_KEY'],config,threading.Event(),reserve)
     if not include_email_only:
         # Email discovery only runs when private email-only leads are requested.
         finder.bot._parse_emails = lambda _html: []
         finder.bot.extract_email = lambda _url: ''
+    saved_shared = saved_private = 0
     try:
         for category in categories:
             for area in areas:
+                batch = []
+                try:
+                    for record in finder.search(category, area):
+                        batch.append(record)
+                except MonthlyLimitReached:
+                    shared, hidden = publish(sheet, batch, problems, include_email_only)
+                    saved_shared += shared; saved_private += hidden
+                    print(f'Google monthly free limit of {FREE_MONTHLY_LIMIT} reached. Stopped midway after {state["count"]} requests; '
+                          f'{saved_shared} shared and {saved_private} private email leads saved this run.')
+                    return
                 # Publish per search so completed work survives a later failure.
-                shared, hidden = publish(sheet, list(finder.search(category, area)), problems, include_email_only)
-                print(f'Search {count}: {shared} shared leads, {hidden} private email leads saved.')
+                shared, hidden = publish(sheet, batch, problems, include_email_only)
+                saved_shared += shared; saved_private += hidden
+                print(f'Search {state["count"]}: {shared} shared leads, {hidden} private email leads saved.')
+        print(f'Finished {state["count"]} requests: {saved_shared} shared and {saved_private} private email leads saved.')
     finally:
         finder.close()
 
