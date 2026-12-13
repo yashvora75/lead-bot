@@ -15,7 +15,12 @@ const has = value => Boolean(text(value));
 const cell = (row, name) => text(row[name]);
 
 function safeUrl(value) {
-  try { const url = new URL(value); return ['http:', 'https:'].includes(url.protocol) ? url.href : ''; }
+  const raw = text(value);
+  if (!raw) return '';
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : 'https://' + raw);
+    return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password ? url.href : '';
+  }
   catch { return ''; }
 }
 function el(tag, className, value) {
@@ -51,6 +56,16 @@ function opportunity(lead) {
   const problem = cell(lead, 'Website Problem');
   if (problem) return problem.replaceAll('_', ' ').toLowerCase().replace(/^./, x => x.toUpperCase());
   return has(cell(lead, 'Website URL')) ? 'Has website' : 'No website listed';
+}
+function coldCallScript(lead) {
+  const business = cell(lead, 'Business Name');
+  const url = cell(lead, 'Website URL');
+  const ssl = cell(lead, 'Website Problem').toUpperCase() === 'BAD_SSL';
+  const observation = ssl ? 'a possible security certificate warning' : 'a possible parked-domain page';
+  const fix = ssl
+    ? 'check the certificate and HTTPS redirects, then help renew or configure the certificate and verify the fix'
+    : 'check where the domain points and help reconnect it to your hosting, or plan a new site if needed';
+  return `Hi, is the person who manages the website for ${business} available? This is Yash from PAP Web Solutions.\n\n${url} was flagged for ${observation}. Have you or your customers seen that? If it opens normally, I’ll check it again.\n\nIf the issue is confirmed, I can ${fix}. Would you like me to send you a short summary of what I find?`;
 }
 function status(lead) { return cell(lead, 'Call Status') || (cell(lead, 'Contacted').toLowerCase() === 'yes' ? 'Contacted' : 'Not contacted'); }
 function isContacted(lead) { const s = status(lead).toLowerCase(); return ['true','yes'].includes(cell(lead,'Contacted').toLowerCase()) || !['not contacted','not called','new','pending'].includes(s); }
@@ -256,7 +271,20 @@ function showDetails(lead) {
     field('Amount Paid','Amount paid','number')
   ]));
   body.append(form);
-  body.append(detailSection('Cold call script',cell(lead,'Cold Call Script')));
+  const callSection = detailSection('Cold call script', coldCallScript(lead));
+  callSection.querySelector('.detail-value').classList.add('call-script');
+  const copyScript = el('button', 'button subtle', 'Copy script');
+  copyScript.type = 'button';
+  copyScript.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(coldCallScript(lead));
+      copyScript.textContent = 'Copied';
+    } catch {
+      copyScript.textContent = 'Select the script to copy it';
+    }
+  });
+  callSection.append(copyScript);
+  body.append(callSection);
   const urls=el('section','detail-section');urls.append(el('h3','','Research links'));
   const links=el('div','links');for(const [label,field] of [['Website','Website URL'],['Google Maps','Google Maps URL'],['Social media','Social Media Link'],['Instagram','Instagram Link']]){const url=safeUrl(cell(lead,field));if(url)links.append(link(label+' ↗',url))}urls.append(links.children.length?links:el('div','detail-value','No links provided'));body.append(urls);
   $('detail-body').replaceChildren(body);
