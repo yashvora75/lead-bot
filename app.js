@@ -43,7 +43,8 @@ function contactLinks(lead) {
   return box;
 }
 function isActiveWebsiteLead(lead) {
-  return Boolean(cell(lead, 'Business Name') && cell(lead, 'Website URL'))
+  const emailOnly = cell(lead, 'Email') && !['Phone Number','Phone','WhatsApp','Instagram Handle','Instagram Link','Social Media Link'].some(key => cell(lead,key));
+  return !emailOnly && Boolean(cell(lead, 'Business Name') && cell(lead, 'Website URL'))
     && ['BAD_SSL', 'DOMAIN_PARKED'].includes(cell(lead, 'Website Problem').trim().toUpperCase());
 }
 function opportunity(lead) {
