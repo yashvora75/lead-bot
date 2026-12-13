@@ -17,8 +17,9 @@ HEADERS = ['Business Name','Profession','City','Area','Phone Number','WhatsApp',
     'Instagram Handle','Social Media Link','Website URL','Website Problem','Google Maps URL',
     'Address','Google Place ID','Call Notes','Lead Stage','Follow-up Date & Time',
     'Deal Amount','Deal Currency','Payment Status']
-PRIVATE_HEADERS = ['Business Name','Profession','City','Area','Email','Website URL',
-    'Website Problem','Google Maps URL','Address','Google Place ID']
+PRIVATE_HEADERS = ['Business Name','Profession','City','Area','Email','Instagram Handle',
+    'Social Media Link','Website URL','Website Problem','Google Maps URL','Address','Google Place ID',
+    'Email Status','Sent At','Thread ID','Last Error']
 ALLOWED_PROBLEMS = {'BAD_SSL', 'DOMAIN_PARKED', 'HOSTING_EXPIRED', 'WEBSITE_DOWN'}
 CONTACT_FIELDS = ('Phone Number', 'WhatsApp', 'Instagram Handle', 'Social Media Link')
 MAX_SEARCHES = 5000
@@ -40,9 +41,10 @@ def shared_row(record, problems):
 
 
 def private_row(record, problems):
+    # Email plus optional social links, but no phone or WhatsApp: stays out of the public CRM.
     if (record.get('Website Problem') not in problems or not record.get('Website URL')
         or not record.get('Business Name') or not record.get('Email')
-        or any(record.get(field) for field in CONTACT_FIELDS)):
+        or record.get('Phone Number') or record.get('WhatsApp')):
         return None
     return [record.get(field,'') for field in PRIVATE_HEADERS]
 
@@ -77,16 +79,16 @@ def publish(sheet, results, problems, include_email_only):
         key = identity(record)
         if key in seen:
             continue
-        row = shared_row(record, problems)
-        if row:
-            shared.append(row)
-            seen.add(key)
-            continue
         if include_email_only:
             row = private_row(record, problems)
             if row:
                 hidden.append(row)
                 seen.add(key)
+                continue
+        row = shared_row(record, problems)
+        if row:
+            shared.append(row)
+            seen.add(key)
     if shared:
         if target is None:
             target = sheet.add_worksheet(title=TAB, rows=1000, cols=len(HEADERS))
@@ -94,7 +96,7 @@ def publish(sheet, results, problems, include_email_only):
         target.append_rows(shared, value_input_option='RAW', table_range='A1:S')
     if hidden:
         private = ensure_private_tab(sheet, private)
-        private.append_rows(hidden, value_input_option='RAW', table_range='A1:J')
+        private.append_rows(hidden, value_input_option='RAW', table_range='A1:P')
     return len(shared), len(hidden)
 
 

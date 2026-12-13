@@ -86,3 +86,149 @@ function saveLead_(request) {
     return {ok:true,row:rowIndex+1,after};
   } finally { lock.releaseLock(); }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Automatic email to private email-only leads.
+// Runs ONLY from a time-driven trigger (see enableAutoSend). It is not reachable from doGet/doPost,
+// so nobody with the public web app URL can trigger a send. Nothing sends until you run
+// enableAutoSend() yourself; disableAutoSend() stops it at any time.
+// ---------------------------------------------------------------------------------------------
+const PRIVATE_TAB = 'Private Email Leads';
+const SEND_TZ = 'Asia/Kolkata';
+const DAILY_EMAIL_LIMIT = 100;   // Gmail also enforces its own rolling 24-hour quota; the lower of the two wins.
+const SEND_START_HOUR = 10;      // First email of each day goes out at 10:00 (SEND_TZ) or later.
+const SEND_END_HOUR = 19;        // No sending from 19:00 until the next 10:00.
+const EMAILS_PER_RUN = 10;       // Each 10-minute run sends at most this many, 20 s apart.
+const SEND_GAP_MS = 20000;
+const SENDER_NAME = 'Yash Vora';
+const ISSUE_TEXT = {
+  BAD_SSL: 'a security certificate warning',
+  DOMAIN_PARKED: 'a parked domain page',
+  HOSTING_EXPIRED: 'a suspended hosting page',
+  WEBSITE_DOWN: 'a server error'
+};
+const PORTFOLIO_LINKS = [
+  'https://yashvora75.github.io/nikhil-demo/', 'https://vistaarapaar.com/', 'https://deltazen.co.in/',
+  'https://antraasilver.com/', 'https://yashvora75.github.io/ga-demands/', 'https://brillbrainsconsultants.com/'
+];
+
+function enableAutoSend() {
+  disableAutoSend();
+  ScriptApp.newTrigger('sendQueuedEmails').timeBased().everyMinutes(10).create();
+  PropertiesService.getScriptProperties().setProperty('AUTO_SEND', 'on');
+  Logger.log('Automatic sending is ON: up to ' + DAILY_EMAIL_LIMIT + ' emails a day, between ' + SEND_START_HOUR + ':00 and ' + SEND_END_HOUR + ':00 ' + SEND_TZ + '.');
+}
+
+function disableAutoSend() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'sendQueuedEmails').forEach(t => ScriptApp.deleteTrigger(t));
+  PropertiesService.getScriptProperties().setProperty('AUTO_SEND', 'off');
+  Logger.log('Automatic sending is OFF.');
+}
+
+function sendTestToMe() {
+  const me = Session.getActiveUser().getEmail();
+  const mail = buildEmail_({business: 'Sample Business', website: 'https://example.com', problem: 'BAD_SSL'});
+  GmailApp.sendEmail(me, '[Test] ' + mail.subject, mail.body, {name: SENDER_NAME});
+  Logger.log('Test email sent to ' + me);
+}
+
+function emailQueueSummary() {
+  const sheet = SpreadsheetApp.openById(SHEET_ID).getSheetByName(PRIVATE_TAB);
+  if (!sheet) { Logger.log('No Private Email Leads tab yet.'); return; }
+  const rows = sheet.getDataRange().getDisplayValues();
+  const col = emailColumns_(rows[0]);
+  const counts = {};
+  rows.slice(1).forEach(r => { const k = r[col['Email Status']] || 'queued'; counts[k] = (counts[k] || 0) + 1; });
+  Logger.log(JSON.stringify(counts) + ' | remaining Gmail quota today: ' + MailApp.getRemainingDailyQuota());
+}
+
+function emailColumns_(header) {
+  const col = {};
+  ['Business Name', 'Email', 'Website URL', 'Website Problem', 'Email Status', 'Sent At', 'Thread ID', 'Last Error'].forEach(name => {
+    col[name] = header.indexOf(name);
+    if (col[name] < 0) throw new Error('Private Email Leads is missing the "' + name + '" column.');
+  });
+  return col;
+}
+
+function buildEmail_(lead) {
+  const issue = ISSUE_TEXT[lead.problem] || 'a problem';
+  const body = 'Hi ' + lead.business + ' team,\n\n' +
+    'When I checked ' + lead.website + ', it showed ' + issue + '. I help businesses fix website issues and make it easier for customers to get in touch.\n\n' +
+    'A few websites we\u2019ve built:\n' + PORTFOLIO_LINKS.join('\n') + '\n\n' +
+    'Would you like me to share a suggested next step?\n\n' +
+    'Best Regards,\nYash Vora\nPAP Web Solutions\n\n' +
+    'If this isn\u2019t relevant, just reply "no" and I won\u2019t email you again.';
+  return {subject: 'Quick question about your website', body: body};
+}
+
+function sendQueuedEmails() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('AUTO_SEND') !== 'on') return;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return;
+  try {
+    const sheet = SpreadsheetApp.openById(SHEET_ID).getSheetByName(PRIVATE_TAB);
+    if (!sheet) return;
+    checkRepliesAndBounces_(sheet, props);
+    const now = new Date();
+    const hour = Number(Utilities.formatDate(now, SEND_TZ, 'H'));
+    if (hour < SEND_START_HOUR || hour >= SEND_END_HOUR) return;
+
+    const rows = sheet.getDataRange().getDisplayValues();
+    const col = emailColumns_(rows[0]);
+    const today = Utilities.formatDate(now, SEND_TZ, 'yyyy-MM-dd');
+    const alreadyEmailed = new Set();
+    let sentToday = 0;
+    rows.slice(1).forEach(r => {
+      if (r[col['Email Status']]) alreadyEmailed.add(r[col['Email']].trim().toLowerCase());
+      if (r[col['Sent At']].indexOf(today) === 0) sentToday++;
+    });
+    let allowance = Math.min(DAILY_EMAIL_LIMIT - sentToday, MailApp.getRemainingDailyQuota() - 5, EMAILS_PER_RUN);
+    for (let i = 1; i < rows.length && allowance > 0; i++) {
+      const r = rows[i];
+      const email = r[col['Email']].trim().toLowerCase();
+      if (r[col['Email Status']] || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || alreadyEmailed.has(email)) continue;
+      const rowNumber = i + 1;
+      const statusRange = sheet.getRange(rowNumber, col['Email Status'] + 1, 1, 4);
+      try {
+        const mail = buildEmail_({business: r[col['Business Name']], website: r[col['Website URL']], problem: r[col['Website Problem']]});
+        GmailApp.sendEmail(email, mail.subject, mail.body, {name: SENDER_NAME});
+        const found = GmailApp.search('in:sent to:' + email + ' newer_than:1d', 0, 1);
+        statusRange.setValues([['sent', "'" + Utilities.formatDate(new Date(), SEND_TZ, 'yyyy-MM-dd HH:mm:ss'), found.length ? found[0].getId() : '', '']]);
+        alreadyEmailed.add(email);
+        allowance--;
+        if (allowance > 0) Utilities.sleep(SEND_GAP_MS);
+      } catch (err) {
+        statusRange.setValues([['error', '', '', String(err.message || err).slice(0, 200)]]);
+        if (/quota|limit/i.test(String(err.message || err))) break;
+      }
+    }
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Once an hour: stop treating a lead as "sent" if they replied or the address bounced.
+function checkRepliesAndBounces_(sheet, props) {
+  const last = Number(props.getProperty('LAST_REPLY_CHECK') || 0);
+  if (Date.now() - last < 60 * 60 * 1000) return;
+  props.setProperty('LAST_REPLY_CHECK', String(Date.now()));
+  const rows = sheet.getDataRange().getDisplayValues();
+  const col = emailColumns_(rows[0]);
+  const me = Session.getActiveUser().getEmail().toLowerCase();
+  let checked = 0;
+  for (let i = 1; i < rows.length && checked < 150; i++) {
+    const r = rows[i];
+    if (r[col['Email Status']] !== 'sent' || !r[col['Thread ID']]) continue;
+    checked++;
+    try {
+      const thread = GmailApp.getThreadById(r[col['Thread ID']]);
+      if (!thread || thread.getMessageCount() < 2) continue;
+      const others = thread.getMessages().map(m => m.getFrom().toLowerCase()).filter(from => from.indexOf(me) < 0);
+      if (!others.length) continue;
+      const bounced = others.some(from => /mailer-daemon|postmaster/.test(from));
+      sheet.getRange(i + 1, col['Email Status'] + 1).setValue(bounced ? 'bounced' : 'replied');
+    } catch (err) { /* thread unavailable: leave as sent */ }
+  }
+}
