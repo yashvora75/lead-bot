@@ -37,7 +37,7 @@ HOSTING_EXPIRED_KEYWORDS = [
     "domain suspended", "website suspended", "site suspended",
     "this site has been suspended", "default web site page",
     "apache2 ubuntu default page", "plesk default page",
-    "cpanel", "cgi-sys/suspendedpage.cgi", "bandwidth limit exceeded"
+    "cgi-sys/suspendedpage.cgi", "bandwidth limit exceeded"
 ]
 
 SOCIAL_MEDIA_DOMAINS = (
@@ -105,8 +105,11 @@ def is_parked_domain(html):
     return any(phrase in visible for phrase in explicit)
 
 def is_hosting_expired(html):
-    html = html.lower()
-    return any(x in html for x in HOSTING_EXPIRED_KEYWORDS)
+    html = re.sub(r'<(script|style)\b[^>]*>.*?</\1\s*>', ' ', html.lower(), flags=re.S)
+    visible = ' '.join(unescape(re.sub(r'<[^>]*>', ' ', html)).split())
+    if sum(signal in visible for signal in BUSINESS_SIGNALS) >= 2:
+        return False
+    return any(x in visible or x in html for x in HOSTING_EXPIRED_KEYWORDS)
 
 def check_website(url):
     if not url:
