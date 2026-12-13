@@ -42,6 +42,10 @@ function contactLinks(lead) {
   if (!box.children.length) box.append(el('span', 'sub', 'No contact method'));
   return box;
 }
+function isActiveWebsiteLead(lead) {
+  return Boolean(cell(lead, 'Business Name') && cell(lead, 'Website URL'))
+    && ['BAD_SSL', 'DOMAIN_PARKED'].includes(cell(lead, 'Website Problem').trim().toUpperCase());
+}
 function opportunity(lead) {
   const problem = cell(lead, 'Website Problem');
   if (problem) return problem.replaceAll('_', ' ').toLowerCase().replace(/^./, x => x.toUpperCase());
@@ -441,7 +445,7 @@ async function loadPublic(preserveNotice=false) {
     state.leads=[];state.headersByTab={};
     for(const tab of data.tabs||[]){
       const values=tab.values||[],headers=(values[0]||[]).map(text);state.headersByTab[tab.title]=headers;
-      for(let j=1;j<values.length;j++){const row=values[j];if(!row.some(has))continue;const lead={_tab:tab.title,_gid:tab.sheetId,_row:j+1};headers.forEach((h,k)=>{if(h)lead[h]=text(row[k])});if(has(cell(lead,'Business Name')))state.leads.push(lead)}
+      for(let j=1;j<values.length;j++){const row=values[j];if(!row.some(has))continue;const lead={_tab:tab.title,_gid:tab.sheetId,_row:j+1};headers.forEach((h,k)=>{if(h)lead[h]=text(row[k])});if(isActiveWebsiteLead(lead))state.leads.push(lead)}
     }
     const logRows=data.logs||[],logHeaders=(logRows[0]||[]).map(text);
     state.logs=logRows.slice(1).filter(row=>row.some(has)).map(row=>Object.fromEntries(logHeaders.map((name,i)=>[name,text(row[i])])));
@@ -469,7 +473,7 @@ async function loadSheets() {
       for(let j=1;j<values.length;j++){
         const row=values[j];if(!row.some(has))continue;
         const lead={_tab:tabs[i].title,_gid:tabs[i].sheetId,_row:j+1};headers.forEach((h,k)=>{if(h)lead[h]=text(row[k])});
-        if(has(cell(lead,'Business Name')))state.leads.push(lead);
+        if(isActiveWebsiteLead(lead))state.leads.push(lead);
       }
     }
     const logData=await api(`/values/${encodeURIComponent("'Activity Log'!A1:J")}?valueRenderOption=FORMATTED_VALUE`);
