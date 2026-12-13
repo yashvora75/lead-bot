@@ -97,6 +97,17 @@ def publish(sheet, results, problems, include_email_only):
     return len(shared), len(hidden)
 
 
+CATEGORY_FLAGS = {'CAT_RESTAURANTS': 'restaurants', 'CAT_DENTISTS': 'dentists', 'CAT_CLINICS': 'clinics',
+    'CAT_HOSPITALS': 'hospitals', 'CAT_LAW_FIRMS': 'law firms', 'CAT_REAL_ESTATE_BROKERS': 'real estate brokers',
+    'CAT_SALONS': 'salons', 'CAT_GYMS': 'gyms', 'CAT_CAFES': 'cafes', 'CAT_INTERIOR_DESIGNERS': 'interior designers'}
+PROBLEM_FLAGS = {'PROB_BAD_SSL': 'BAD_SSL', 'PROB_DOMAIN_PARKED': 'DOMAIN_PARKED',
+    'PROB_HOSTING_EXPIRED': 'HOSTING_EXPIRED', 'PROB_WEBSITE_DOWN': 'WEBSITE_DOWN'}
+
+
+def ticked(flags):
+    return [value for key, value in flags.items() if os.environ.get(key, '').strip().lower() == 'true']
+
+
 def split_list(name, default=''):
     return list(dict.fromkeys(p.strip() for p in os.environ.get(name, default).split(',') if p.strip()))
 
@@ -104,21 +115,22 @@ def split_list(name, default=''):
 def main():
     import gspread
     from google.oauth2.service_account import Credentials
-    problems = {p.upper() for p in split_list('SEARCH_PROBLEMS', 'BAD_SSL,DOMAIN_PARKED')}
+    problems = set(ticked(PROBLEM_FLAGS))
     include_email_only = os.environ.get('INCLUDE_EMAIL_ONLY', 'false').strip().lower() == 'true'
+    pages = int(os.environ.get('SEARCH_PAGES', '1'))
     config = {'city':os.environ.get('SEARCH_CITY','').strip(),
               'region':os.environ.get('SEARCH_REGION','').strip().upper(),
-              'max_results':int(os.environ.get('SEARCH_SIZE','10')), 'problems':sorted(problems)}
-    categories = split_list('SEARCH_CATEGORIES')
+              'max_results':int(os.environ.get('SEARCH_SIZE','20')), 'pages':pages, 'problems':sorted(problems)}
+    categories = list(dict.fromkeys(ticked(CATEGORY_FLAGS) + split_list('SEARCH_CATEGORIES')))
     areas = split_list('SEARCH_AREAS') or [config['city']]
     if not config['city'] or len(config['city'])>120 or not re.fullmatch('[A-Z]{2}',config['region']):
         raise ValueError('Enter a city and two-letter country code.')
-    if not 1 <= len(categories) <= 10 or any(len(p)>120 for p in categories) or not 1 <= config['max_results'] <= 20:
-        raise ValueError('Use 1–10 categories and 1–20 results per category.')
+    if not 1 <= len(categories) <= 15 or any(len(p)>120 for p in categories) or not 1 <= config['max_results'] <= 20 or not 1 <= pages <= 3:
+        raise ValueError('Use 1–15 categories, 1–20 places per page and 1–3 pages.')
     if not problems or not problems <= ALLOWED_PROBLEMS:
-        raise ValueError('Problems must be from: ' + ', '.join(sorted(ALLOWED_PROBLEMS)))
-    if len(areas) > 10 or any(len(a)>120 for a in areas) or len(categories)*len(areas) > MAX_SEARCHES:
-        raise ValueError(f'Use up to 10 areas and at most {MAX_SEARCHES} category/area searches.')
+        raise ValueError('Tick at least one website problem.')
+    if len(areas) > 10 or any(len(a)>120 for a in areas) or len(categories)*len(areas)*pages > MAX_SEARCHES:
+        raise ValueError(f'Use up to 10 areas; categories x areas x pages must be {MAX_SEARCHES} or fewer.')
     required = ('PLACES_API_KEY','SHEETS_SERVICE_ACCOUNT_JSON','LEADS_SHEET_ID')
     if any(not os.environ.get(key) for key in required):
         raise ValueError('Configure the three GitHub Actions repository secrets before running.')

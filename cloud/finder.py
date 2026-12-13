@@ -71,26 +71,34 @@ class Finder:
         self.bot.requests = WebsiteRequests(self.session, requests, cancelled)
 
     def search(self, profession, area):
-        if self.cancelled.is_set():
-            raise SearchCancelled()
-        self.reserve()
-        try:
-            response = self.session.post('https://places.googleapis.com/v1/places:searchText',
-                headers={'X-Goog-Api-Key': self.key, 'X-Goog-FieldMask':
-                    'places.id,places.displayName,places.formattedAddress,places.googleMapsUri,places.nationalPhoneNumber,places.internationalPhoneNumber,places.websiteUri,places.businessStatus'},
-                json={'textQuery': f'{profession} in {area}, {self.config["city"]}',
-                      'pageSize': self.config['max_results'], 'languageCode': 'en', 'regionCode': self.config['region']}, timeout=(5, 25))
-        except self.requests.RequestException:
-            raise ValueError('Google Places could not be reached. The search stopped without an automatic retry.') from None
-        if not response.ok:
-            raise ValueError(f'Google Places returned HTTP {response.status_code}. Check Places API enablement, key restrictions, billing and quota.')
-        places = response.json().get('places', [])
-        for place in places:
+        token = None
+        for page in range(self.config.get('pages', 1)):
             if self.cancelled.is_set():
                 raise SearchCancelled()
-            row = self.bot.make_row(place, area, profession)
-            if row:
-                yield dict(zip(self.bot.SHEET_HEADERS, row))
+            self.reserve()
+            body = {'textQuery': f'{profession} in {area}, {self.config["city"]}',
+                    'pageSize': self.config['max_results'], 'languageCode': 'en', 'regionCode': self.config['region']}
+            if token:
+                body['pageToken'] = token
+            try:
+                response = self.session.post('https://places.googleapis.com/v1/places:searchText',
+                    headers={'X-Goog-Api-Key': self.key, 'X-Goog-FieldMask':
+                        'nextPageToken,places.id,places.displayName,places.formattedAddress,places.googleMapsUri,places.nationalPhoneNumber,places.internationalPhoneNumber,places.websiteUri,places.businessStatus'},
+                    json=body, timeout=(5, 25))
+            except self.requests.RequestException:
+                raise ValueError('Google Places could not be reached. The search stopped without an automatic retry.') from None
+            if not response.ok:
+                raise ValueError(f'Google Places returned HTTP {response.status_code}. Check Places API enablement, key restrictions, billing and quota.')
+            data = response.json()
+            for place in data.get('places', []):
+                if self.cancelled.is_set():
+                    raise SearchCancelled()
+                row = self.bot.make_row(place, area, profession)
+                if row:
+                    yield dict(zip(self.bot.SHEET_HEADERS, row))
+            token = data.get('nextPageToken')
+            if not token:
+                break
 
     def close(self):
         self.session.close()
