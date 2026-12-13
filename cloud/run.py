@@ -21,7 +21,7 @@ PRIVATE_HEADERS = ['Business Name','Profession','City','Area','Email','Website U
     'Website Problem','Google Maps URL','Address','Google Place ID']
 ALLOWED_PROBLEMS = {'BAD_SSL', 'DOMAIN_PARKED', 'HOSTING_EXPIRED', 'WEBSITE_DOWN'}
 CONTACT_FIELDS = ('Phone Number', 'WhatsApp', 'Instagram Handle', 'Social Media Link')
-MAX_SEARCHES = 40
+MAX_SEARCHES = 300
 
 
 def identity(row):
@@ -129,8 +129,8 @@ def main():
         raise ValueError('Use 1–15 categories, 1–20 places per page and 1–3 pages.')
     if not problems or not problems <= ALLOWED_PROBLEMS:
         raise ValueError('Tick at least one website problem.')
-    if len(areas) > 10 or any(len(a)>120 for a in areas) or len(categories)*len(areas)*pages > MAX_SEARCHES:
-        raise ValueError(f'Use up to 10 areas; categories x areas x pages must be {MAX_SEARCHES} or fewer.')
+    if len(areas) > 30 or any(len(a)>120 for a in areas) or len(categories)*len(areas)*pages > MAX_SEARCHES:
+        raise ValueError(f'Use up to 30 areas; categories x areas x pages must be {MAX_SEARCHES} or fewer.')
     required = ('PLACES_API_KEY','SHEETS_SERVICE_ACCOUNT_JSON','LEADS_SHEET_ID')
     if any(not os.environ.get(key) for key in required):
         raise ValueError('Configure the three GitHub Actions repository secrets before running.')
