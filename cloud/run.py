@@ -121,6 +121,7 @@ def google_month_used(info):
     from datetime import datetime, timezone
     from google.auth.transport.requests import Request
     from google.oauth2.service_account import Credentials
+    best = None
     try:
         creds = Credentials.from_service_account_info(info, scopes=['https://www.googleapis.com/auth/cloud-platform'])
         creds.refresh(Request())
@@ -134,11 +135,13 @@ def google_month_used(info):
                         'interval.endTime': now.isoformat().replace('+00:00', 'Z'), 'aggregation.alignmentPeriod': '86400s',
                         'aggregation.perSeriesAligner': 'ALIGN_DELTA', 'aggregation.crossSeriesReducer': 'REDUCE_SUM'})
             if res.status_code == 200:
-                return sum(int(float(v.get('int64Value', v.get('doubleValue', 0)) or 0))
-                           for item in res.json().get('timeSeries', []) for point in item.get('points', []) for v in [point.get('value', {})])
+                total = sum(int(float(v.get('int64Value', v.get('doubleValue', 0)) or 0))
+                            for item in res.json().get('timeSeries', []) for point in item.get('points', []) for v in [point.get('value', {})])
+                # Google's two metrics update at different speeds; the higher one is the safer count.
+                best = total if best is None else max(best, total)
+        return best
     except Exception:
-        pass
-    return None
+        return None
 
 
 def split_list(name, default=''):
