@@ -112,6 +112,9 @@ const SEND_GAP_MS = 20000;
 // Daylight saving is handled automatically. A city that is not listed is treated as an Indian lead (SEND_TZ).
 const INTL_START_HOUR = 9;
 const INTL_END_HOUR = 12;
+// One-off: international leads may be emailed outside their morning window until this moment (Mon 14 Dec 2026, 11:50 UTC),
+// at the owner's request. It expires by itself.
+const INTL_SEND_OVERRIDE_UNTIL = Date.UTC(2026, 11, 14, 11, 50);
 const CITY_TIMEZONES = {
   'new york': 'America/New_York', 'philadelphia': 'America/New_York', 'boston': 'America/New_York',
   'atlanta': 'America/New_York', 'miami': 'America/New_York', 'washington dc': 'America/New_York',
@@ -285,7 +288,7 @@ function sendQueuedEmails() {
       const leadHour = Number(Utilities.formatDate(now, leadTz || SEND_TZ, 'H'));
       const startHour = leadTz ? INTL_START_HOUR : SEND_START_HOUR;
       const endHour = leadTz ? INTL_END_HOUR : SEND_END_HOUR;
-      if (leadHour < startHour || leadHour >= endHour) continue;
+      if ((leadHour < startHour || leadHour >= endHour) && !(leadTz && now.getTime() < INTL_SEND_OVERRIDE_UNTIL)) continue;
       // International leads are not emailed on their local Saturday or Sunday.
       if (leadTz && Number(Utilities.formatDate(now, leadTz, 'u')) >= 6) continue;
       const rowNumber = i + 1;
