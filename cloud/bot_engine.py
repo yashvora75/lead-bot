@@ -1,6 +1,6 @@
 """Website/contact extraction adapted from the existing lead finding bot. No credentials or sheet writes."""
 
-import re, time
+import re, time, threading
 from html import unescape
 
 from datetime import datetime
@@ -67,13 +67,20 @@ def normalize_url(url):
 
     return url if url.startswith("http") else f"https://{url}"
 
+_REQUEST_STYLE = threading.local()
+MOBILE_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9"
+}
+
 def fetch_website(url):
     start = time.time()
 
     try:
         res = requests.get(
             normalize_url(url),
-            headers=HEADERS,
+            headers=getattr(_REQUEST_STYLE, "headers", HEADERS),
             timeout=WEBSITE_TIMEOUT_SECONDS,
             allow_redirects=True
         )
@@ -141,7 +148,25 @@ def is_not_mobile_friendly(page):
         return False
     return not VIEWPORT_RE.search(page)
 
+CONFIRM_PROBLEMS = {"BAD_SSL", "WEBSITE_DOWN", "HOSTING_EXPIRED", "DOMAIN_PARKED", "NO_HTTPS", "NOT_MOBILE_FRIENDLY"}
+
 def check_website(url):
+    """A problem is only reported if it shows up again on a second look a few seconds later, made like a phone
+    browser. That drops one-off glitches and pages that only block our first request."""
+    first = _check_website_once(url)
+    if first[0] not in CONFIRM_PROBLEMS:
+        return first
+    time.sleep(3)
+    _REQUEST_STYLE.headers = MOBILE_HEADERS
+    try:
+        second = _check_website_once(url)
+    finally:
+        _REQUEST_STYLE.headers = HEADERS
+    if second[0] == first[0]:
+        return first
+    return "UNVERIFIED", first[1], "", "Problem did not repeat on a second check (" + second[0] + ")"
+
+def _check_website_once(url):
     if not url:
         return "NO_WEBSITE", "", "", "Google Places did not return a website"
 

@@ -283,6 +283,9 @@ function sendQueuedEmails() {
       const rowNumber = i + 1;
       const statusRange = sheet.getRange(rowNumber, col['Email Status'] + 1, 1, 4);
       try {
+        // Re-check the site right before emailing; skip the lead if the problem has since been fixed.
+        const fixed = websiteFixedNow_(r[col['Website URL']], r[col['Website Problem']]);
+        if (fixed) { statusRange.setValues([['resolved', '', '', 'Not emailed: ' + fixed]]); continue; }
         const mail = buildEmail_({business: r[col['Business Name']], website: r[col['Website URL']], problem: r[col['Website Problem']]});
         GmailApp.sendEmail(email, mail.subject, mail.body, {name: SENDER_NAME, htmlBody: mail.html});
         const found = GmailApp.search('in:sent to:' + email + ' newer_than:1d', 0, 1);
@@ -298,6 +301,31 @@ function sendQueuedEmails() {
   } finally {
     lock.releaseLock();
   }
+}
+
+// Returns a short reason when the reported website problem no longer exists, or '' when it still does or
+// when the check is not certain (blocked, timed out): in those cases the lead is emailed as before.
+const BROKEN_PAGE_PHRASES_ = ['account suspended', 'this account has been suspended', 'hosting expired', 'domain suspended', 'website suspended',
+  'site suspended', 'this site has been suspended', 'default web site page', 'apache2 ubuntu default page', 'plesk default page',
+  'cgi-sys/suspendedpage.cgi', 'bandwidth limit exceeded', 'this domain is for sale', 'this domain may be for sale', 'this domain is parked'];
+function websiteFixedNow_(url, problem) {
+  url = String(url || '').trim();
+  problem = String(problem || '').toUpperCase();
+  if (!url) return '';
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  const secure = url.replace(/^http:\/\//i, 'https://');
+  const target = (problem === 'NO_HTTPS' || problem === 'BAD_SSL') ? secure : url;
+  try {
+    const res = UrlFetchApp.fetch(target, {muteHttpExceptions: true, followRedirects: true, validateHttpsCertificates: true});
+    if (res.getResponseCode() >= 400) return '';
+    const html = res.getContentText().slice(0, 300000).toLowerCase();
+    const broken = BROKEN_PAGE_PHRASES_.some(p => html.indexOf(p) >= 0);
+    if (problem === 'BAD_SSL' || problem === 'NO_HTTPS') return 'https now works';
+    if (problem === 'WEBSITE_DOWN') return broken ? '' : 'the site loads again';
+    if (problem === 'HOSTING_EXPIRED' || problem === 'DOMAIN_PARKED') return !broken && html.length > 1500 ? 'the site is live again' : '';
+    if (problem === 'NOT_MOBILE_FRIENDLY') return /<meta[^>]+name\s*=\s*["']?viewport/i.test(html) ? 'the page now has a mobile layout' : '';
+  } catch (err) { /* unreachable or certificate error: the problem is still there */ }
+  return '';
 }
 
 // Every 10 minutes: stop treating a lead as "sent" if they replied or the address bounced.
