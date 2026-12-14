@@ -7,14 +7,17 @@
   <title>Lead Desk</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="deal.css?v=4">
+  <link rel="stylesheet" href="planner.css?v=1">
   <style>[hidden]{display:none!important}</style>
   <script src="public-config.js"></script>
+  <script src="planner-data.js?v=1"></script>
   <script src="app.js?v=12" defer></script>
+  <script src="planner.js?v=1" defer></script>
 </head>
 <body>
   <header class="topbar">
     <div class="brand"><span class="brand-mark">↗</span><div><strong>Lead Desk</strong><small>Website outreach workspace</small></div></div>
-    <div class="top-actions"><a class="button primary" href="https://github.com/yashvora75/lead-bot/actions/workflows/cloud-finder.yml" target="_blank" rel="noopener noreferrer">Run cloud finder</a><label for="caller">Caller</label><select id="caller" aria-label="Caller name"><option value="">Choose name</option><option>Yash</option><option>Priyamvada</option></select><span id="sync-label">Loading live leads…</span><button id="refresh" class="button subtle" hidden>Refresh</button><button id="connect" class="button primary" hidden>Connect Google</button></div>
+    <div class="top-actions"><button id="open-planner" class="button primary" type="button">Run cloud finder</button><label for="caller">Caller</label><select id="caller" aria-label="Caller name"><option value="">Choose name</option><option>Yash</option><option>Priyamvada</option></select><span id="sync-label">Loading live leads…</span><button id="refresh" class="button subtle" hidden>Refresh</button><button id="connect" class="button primary" hidden>Connect Google</button></div>
   </header>
   <main>
     <section class="intro"><div><p class="eyebrow">YOUR DAILY WORKSPACE</p><h1>Website leads</h1><p class="intro-copy">Review Bad SSL and Domain Parked leads from Google Sheets. Refresh to see shared edits and eligible discoveries from the local CRM.</p></div></section>
@@ -36,6 +39,27 @@
       <div id="log-view" class="workspace card" hidden><div class="workspace-head"><div><p class="eyebrow">TEAM ACTIVITY</p><h2>CRM change log</h2><p class="helper">Caller names are selected by each person and are not verified identities.</p><p id="log-user-counts" class="helper"></p></div><div class="tools"><select id="log-user-filter" aria-label="Filter log by user"><option value="">Both users</option><option value="Yash">Yash</option><option value="Priyamvada">Priyamvada</option></select><input id="log-search" type="search" placeholder="Search business or field…" aria-label="Search activity log"></div></div><div class="table-wrap"><table class="log-table"><thead><tr><th>When</th><th>User</th><th>Business</th><th>Sheet tab</th><th>Changed fields</th><th></th></tr></thead><tbody id="log-rows"></tbody></table></div><div id="log-empty" class="empty" hidden>No CRM changes recorded for this filter yet.</div><div class="pagination"><span id="log-page-info"></span><div><button id="log-prev" class="button subtle" type="button">Previous</button><button id="log-next" class="button subtle" type="button">Next</button></div></div></div>
     </section>
   </main>
+  <dialog id="planner" aria-labelledby="pl-title">
+    <div class="pl-head"><div><p class="eyebrow">CLOUD FINDER</p><h2 id="pl-title">Run planner</h2><p>Choose where to look and what to find. It shows the Google cost and time first, then gives you one line to paste into GitHub.</p></div><button id="close-planner" class="icon-button" type="button" aria-label="Close planner">×</button></div>
+    <div class="pl-body">
+      <div class="pl-form">
+        <div class="pl-step"><h3>1 · Where</h3>
+          <div class="pl-row"><select id="pl-country" aria-label="Country"></select><select id="pl-city" aria-label="City"></select><button id="pl-quick" class="pl-mini" type="button">Quick test (1 locality, 2 categories, 1 page)</button></div>
+          <div class="pl-row"><button id="pl-all" class="pl-mini" type="button">All localities</button><button id="pl-none" class="pl-mini" type="button">None</button><input id="pl-new-area" type="text" maxlength="120" placeholder="Add your own locality" aria-label="Add a locality"><button id="pl-add-area" class="button subtle" type="button">Add</button></div>
+          <div id="pl-areas" class="pl-chips"></div></div>
+        <div class="pl-step"><h3>2 · What to find</h3><div id="pl-cats" class="pl-chips"></div>
+          <div class="pl-row" style="margin-top:10px"><input id="pl-extra-cats" type="text" maxlength="200" placeholder="Other categories, comma separated (optional)" aria-label="Other categories" style="flex:1"></div></div>
+        <div class="pl-step"><h3>3 · Website problems to keep</h3><div id="pl-probs" class="pl-chips"></div></div>
+        <div class="pl-step"><h3>4 · How deep</h3><div class="pl-row"><label for="pl-pages">Pages per search (20 places each)</label><select id="pl-pages"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div></div>
+      </div>
+      <aside class="pl-side"><h3 class="eyebrow">THIS RUN</h3><div id="pl-summary"></div>
+        <div class="pl-actions"><button id="pl-fit" class="button subtle" type="button" hidden></button></div>
+        <textarea id="pl-plan" class="pl-plan" readonly aria-label="Plan to paste into GitHub" placeholder="Fix the warnings to get your plan."></textarea>
+        <div class="pl-actions"><button id="pl-copy" class="button primary" type="button">Copy plan</button><a id="pl-open" class="button subtle" target="_blank" rel="noopener noreferrer">Open GitHub run page</a></div>
+        <ol class="pl-steps"><li>Click <b>Copy plan</b>.</li><li>Open the GitHub run page and press <b>Run workflow</b>.</li><li>Paste into the <b>plan</b> box at the top and press the green <b>Run workflow</b>. Everything else can stay as it is.</li></ol>
+      </aside>
+    </div>
+  </dialog>
   <dialog id="details"><div class="dialog-head"><div><p class="eyebrow">LEAD DETAILS</p><h2 id="detail-name"></h2><p id="detail-meta"></p></div><button id="close-details" class="icon-button" aria-label="Close details">×</button></div><div id="detail-body"></div><div class="dialog-foot"><span id="save-message" role="status"></span><button id="save-lead" class="button primary" type="button">Save changes</button></div></dialog>
   <dialog id="log-details"><div class="dialog-head"><div><p class="eyebrow">ACTIVITY DETAILS</p><h2 id="log-detail-title"></h2><p id="log-detail-meta"></p></div><button id="close-log-details" class="icon-button" aria-label="Close activity details">×</button></div><div id="log-detail-body" class="detail-content"></div></dialog>
 </body>

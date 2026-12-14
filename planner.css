@@ -1,0 +1,25 @@
+#planner{width:min(980px,96vw);max-height:92vh;padding:0;border:0;border-radius:18px;box-shadow:0 30px 80px rgba(16,42,56,.35);color:var(--ink)}
+#planner::backdrop{background:rgba(16,42,56,.55)}
+.pl-head{display:flex;justify-content:space-between;align-items:start;gap:16px;padding:22px 26px 14px;border-bottom:1px solid var(--line)}
+.pl-head h2{margin:0 0 4px}.pl-head p{margin:0;color:var(--muted);font-size:13px}
+.pl-body{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:0;overflow:auto;max-height:calc(92vh - 92px)}
+.pl-form{padding:20px 26px 26px}
+.pl-side{background:#f7faf9;border-left:1px solid var(--line);padding:20px 22px 26px}
+.pl-step{margin:0 0 22px}
+.pl-step h3{font-size:12px;letter-spacing:.12em;color:var(--teal);margin:0 0 10px;text-transform:uppercase}
+.pl-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.pl-row select,.pl-row input[type=text]{border:1px solid #cbd9de;border-radius:9px;padding:9px 11px;background:#fff;min-width:150px}
+.pl-chips{display:flex;flex-wrap:wrap;gap:7px}
+.pl-chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:650;color:var(--ink);user-select:none}
+.pl-chip[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+.pl-chip.warn[aria-pressed=true]{background:var(--gold);border-color:var(--gold)}
+.pl-mini{font-size:12px;color:var(--teal);font-weight:750;background:none;border:0;padding:4px 6px;text-decoration:underline}
+.pl-stat{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.pl-stat b{font-size:15px}
+.pl-badge{display:inline-block;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:800}
+.pl-badge.ok{background:var(--teal-light);color:#05635a}.pl-badge.warn{background:var(--gold-light);color:#8a520f}.pl-badge.bad{background:#fde8e6;color:#a1271b}
+.pl-note{font-size:12.5px;color:var(--muted);line-height:1.55;margin:12px 0}
+.pl-plan{width:100%;height:92px;font:11.5px ui-monospace,Consolas,monospace;border:1px solid #cbd9de;border-radius:9px;padding:9px;resize:vertical;background:#fff;color:var(--ink)}
+.pl-steps{margin:14px 0 0;padding-left:20px;font-size:13px;line-height:1.7}
+.pl-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+@media(max-width:760px){.pl-body{grid-template-columns:1fr}.pl-side{border-left:0;border-top:1px solid var(--line)}}

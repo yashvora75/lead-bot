@@ -37,3 +37,7 @@ The cloud finder also flags sites with no HTTPS (served over plain `http`) and s
 International runs (any country code other than `IN`) keep leads that have an email or a social link; a phone number is kept when found but is not required. Every lead with an email goes to the hidden `Private Email Leads` tab (which now has `Phone Number` and `WhatsApp` columns) and is emailed by the Apps Script sender; leads with only a social link go to `CRM Discoveries`.
 
 Built-in international presets (type the city, put `auto` in Areas, and the country code is set for you): USA (New York, Los Angeles, Chicago, Houston, Phoenix, Philadelphia, San Antonio, San Diego, Dallas, San Jose, Austin, San Francisco, Seattle, Denver, Boston, Atlanta, Miami, Las Vegas, Washington DC), Canada (Toronto, Montreal, Vancouver, Calgary, Edmonton, Ottawa, Mississauga, Brampton, Winnipeg, Quebec City, Hamilton), Dubai (AE) and London (GB).
+
+## Run planner
+
+In Lead Desk, **Run cloud finder** opens a planner: pick country, city, localities, categories and problems. It shows the Google request count and a rough run time, then gives one line to paste into the `plan` box of the GitHub run form (when `plan` is filled, the other boxes are ignored). Website checks now run 8 at a time (`CHECK_WORKERS`).

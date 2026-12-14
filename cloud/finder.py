@@ -1,5 +1,7 @@
 """Google Places search with the original bot's website/contact extraction."""
+from concurrent.futures import ThreadPoolExecutor
 import importlib.util
+import os
 import ipaddress
 from pathlib import Path
 import socket
@@ -62,6 +64,10 @@ class Finder:
         self.requests = requests
         self.session = requests.Session()
         self.session.trust_env = False
+        adapter = requests.adapters.HTTPAdapter(pool_connections=32, pool_maxsize=32)
+        self.session.mount('http://', adapter)
+        self.session.mount('https://', adapter)
+        self.workers = max(1, min(16, int(os.environ.get('CHECK_WORKERS', '8'))))
         self.key, self.config, self.cancelled, self.reserve = key, config, cancelled, reserve
         spec = importlib.util.spec_from_file_location('crm_bot_engine', Path(__file__).with_name('bot_engine.py'))
         self.bot = importlib.util.module_from_spec(spec)
@@ -90,12 +96,16 @@ class Finder:
             if not response.ok:
                 raise ValueError(f'Google Places returned HTTP {response.status_code}. Check Places API enablement, key restrictions, billing and quota.')
             data = response.json()
-            for place in data.get('places', []):
-                if self.cancelled.is_set():
-                    raise SearchCancelled()
-                row = self.bot.make_row(place, area, profession)
-                if row:
-                    yield dict(zip(self.bot.SHEET_HEADERS, row))
+            # Check this page's websites side by side instead of one after another (results keep Google's order).
+            places = data.get('places', [])
+            if self.cancelled.is_set():
+                raise SearchCancelled()
+            with ThreadPoolExecutor(max_workers=self.workers) as pool:
+                futures = [pool.submit(self.bot.make_row, place, area, profession) for place in places]
+                for future in futures:
+                    row = future.result()
+                    if row:
+                        yield dict(zip(self.bot.SHEET_HEADERS, row))
             token = data.get('nextPageToken')
             if not token:
                 break

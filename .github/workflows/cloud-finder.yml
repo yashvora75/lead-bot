@@ -2,6 +2,10 @@ name: Cloud lead finder
 on:
   workflow_dispatch:
     inputs:
+      plan:
+        description: 'Easiest way: paste the plan copied from Lead Desk > Run planner here. When filled, every other box below is ignored.'
+        required: false
+        default: ''
       city:
         description: City to search
         required: true
@@ -137,6 +141,7 @@ jobs:
           PROB_NOT_MOBILE_FRIENDLY: ${{ inputs.prob_not_mobile_friendly }}
           SEARCH_SIZE: ${{ inputs.max_results }}
           SEARCH_AREAS: ${{ inputs.areas }}
+          SEARCH_PLAN: ${{ inputs.plan }}
           INCLUDE_EMAIL_ONLY: ${{ inputs.include_email_only }}
           PLACES_API_KEY: ${{ secrets.PLACES_API_KEY }}
           SHEETS_SERVICE_ACCOUNT_JSON: ${{ secrets.SHEETS_SERVICE_ACCOUNT_JSON }}

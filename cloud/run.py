@@ -8,6 +8,7 @@ import json
 import os
 import re
 import threading
+import time
 
 from finder import Finder
 
@@ -839,13 +840,37 @@ def main():
               'region':os.environ.get('SEARCH_REGION','').strip().upper(),
               'max_results':int(os.environ.get('SEARCH_SIZE','20')), 'pages':pages, 'problems':sorted(problems)}
     categories = list(dict.fromkeys(ticked(CATEGORY_FLAGS) + split_list('SEARCH_CATEGORIES')))
+    areas_setting = os.environ.get('SEARCH_AREAS', '').strip()
     areas = split_list('SEARCH_AREAS') or [config['city']]
-    if os.environ.get('SEARCH_AREAS', '').strip().lower() == 'auto':
+    plan_text = os.environ.get('SEARCH_PLAN', '').strip()
+    if plan_text:
+        # A plan pasted from the Lead Desk Run planner replaces the individual form fields.
+        try:
+            plan = json.loads(plan_text)
+        except ValueError:
+            plan = None
+        if not isinstance(plan, dict):
+            raise ValueError('The plan is not valid. Copy it again from the Run planner.')
+        config['city'] = str(plan.get('city', '')).strip()
+        config['region'] = str(plan.get('region', '')).strip().upper()
+        config['pages'] = pages = int(plan.get('pages', 3))
+        config['max_results'] = int(plan.get('size', 20))
+        problems = set(str(p) for p in (plan.get('problems') or []))
+        config['problems'] = sorted(problems)
+        categories = list(dict.fromkeys(str(c).strip() for c in (plan.get('categories') or []) if str(c).strip()))
+        include_email_only = bool(plan.get('email_only', include_email_only))
+        raw_areas = plan.get('areas') or []
+        areas_setting = 'auto' if raw_areas == 'auto' else ''
+        areas = [config['city']] if raw_areas == 'auto' or not raw_areas else [str(a).strip() for a in raw_areas if str(a).strip()]
+    if areas_setting.lower() == 'auto':
         areas = CITY_AREAS.get(config['city'].title(), CITY_AREAS.get(config['city'])) or [config['city']]
         known = CITY_REGION.get(config['city'].title(), CITY_REGION.get(config['city']))
         if known and known != config['region']:
             print(f"Using country code {known} for {config['city']} (you typed {config['region']}).")
             config['region'] = known
+    if plan_text:
+        print(f"Using the Run planner plan: {config['city']} ({config['region']}), {len(categories)} categories, "
+              f"{len(areas)} areas, {pages} pages.")
     international = config['region'] != 'IN'
     if international:
         include_email_only = True  # International outreach is by email and social, so always look for email.
@@ -889,6 +914,7 @@ def main():
         finder.bot._parse_emails = lambda _html: []
         finder.bot.extract_email = lambda _url: ''
     saved_shared = saved_private = 0
+    started = time.time()
     try:
         for category in categories:
             for area in areas:
@@ -905,7 +931,8 @@ def main():
                 # Publish per search so completed work survives a later failure.
                 shared, hidden = publish(sheet, batch, problems, include_email_only, international)
                 saved_shared += shared; saved_private += hidden
-                print(f'Search {state["count"]}: {shared} shared leads, {hidden} private email leads saved.')
+                print(f'Search {state["count"]} ({category} / {area}): {shared} shared leads, {hidden} private email leads saved. '
+                      f'[{(time.time() - started) / 60:.0f} min elapsed]')
         print(f'Finished {state["count"]} requests: {saved_shared} shared and {saved_private} private email leads saved.')
     finally:
         finder.close()
