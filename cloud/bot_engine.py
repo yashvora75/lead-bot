@@ -126,6 +126,21 @@ def is_hosting_expired(html):
         return False
     return any(x in visible or x in html for x in HOSTING_EXPIRED_KEYWORDS)
 
+VIEWPORT_RE = re.compile(r"<meta[^>]+name\s*=\s*[\"']?viewport", re.IGNORECASE)
+CHALLENGE_MARKS = ("just a moment", "cf-browser-verification", "attention required", "access denied",
+                   "enable javascript", "captcha", "checking your browser", "http-equiv=\"refresh\"")
+
+def is_not_mobile_friendly(page):
+    """True only for a real, loaded page with no viewport tag. Bot-check pages and thin shells are ignored."""
+    low = page.lower()
+    if "<body" not in low or any(mark in low for mark in CHALLENGE_MARKS):
+        return False
+    text = re.sub(r"<(script|style)\b[^>]*>.*?</\1\s*>", " ", low, flags=re.S)
+    text = " ".join(unescape(re.sub(r"<[^>]*>", " ", text)).split())
+    if len(text) < 200:
+        return False
+    return not VIEWPORT_RE.search(page)
+
 def check_website(url):
     if not url:
         return "NO_WEBSITE", "", "", "Google Places did not return a website"
@@ -168,6 +183,12 @@ def check_website(url):
         if retry is not None and retry.ok and is_parked_domain(retry.text):
             return "DOMAIN_PARKED", load_time, social_link, "Explicit parking page found twice"
         return "UNVERIFIED", load_time, social_link, "Parking page could not be reproduced"
+
+    if final_url.lower().startswith("http://"):
+        return "NO_HTTPS", load_time, social_link, "Site is served over plain http (browsers show Not secure)"
+
+    if is_not_mobile_friendly(res.text):
+        return "NOT_MOBILE_FRIENDLY", load_time, social_link, "Page has no mobile viewport tag"
 
     return "WEBSITE_WORKING", load_time, social_link, "Website is working, skipped"
 

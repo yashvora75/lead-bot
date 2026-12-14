@@ -50,7 +50,7 @@ function contactLinks(lead) {
 function isActiveWebsiteLead(lead) {
   const emailOnly = cell(lead, 'Email') && !['Phone Number','Phone','WhatsApp','Instagram Handle','Instagram Link','Social Media Link'].some(key => cell(lead,key));
   return !emailOnly && Boolean(cell(lead, 'Business Name') && cell(lead, 'Website URL'))
-    && ['BAD_SSL', 'DOMAIN_PARKED'].includes(cell(lead, 'Website Problem').trim().toUpperCase());
+    && ['BAD_SSL', 'DOMAIN_PARKED', 'HOSTING_EXPIRED', 'WEBSITE_DOWN', 'NO_HTTPS', 'NOT_MOBILE_FRIENDLY'].includes(cell(lead, 'Website Problem').trim().toUpperCase());
 }
 function opportunity(lead) {
   const problem = cell(lead, 'Website Problem');
@@ -60,11 +60,15 @@ function opportunity(lead) {
 function coldCallScript(lead) {
   const business = cell(lead, 'Business Name');
   const url = cell(lead, 'Website URL');
-  const ssl = cell(lead, 'Website Problem').toUpperCase() === 'BAD_SSL';
-  const observation = ssl ? 'a possible security certificate warning' : 'a possible parked-domain page';
-  const fix = ssl
-    ? 'check the certificate and HTTPS redirects, then help renew or configure the certificate and verify the fix'
-    : 'check where the domain points and help reconnect it to your hosting, or plan a new site if needed';
+  const kinds = {
+    BAD_SSL: ['a possible security certificate warning', 'check the certificate and HTTPS redirects, then help renew or configure the certificate and verify the fix'],
+    NO_HTTPS: ['a Not secure warning because it opens over plain http', 'install an SSL certificate and set up the HTTPS redirect so the warning goes away'],
+    NOT_MOBILE_FRIENDLY: ['a layout with no mobile version, so it may be hard to use on a phone', 'make the site responsive so it reads and works properly on phones'],
+    WEBSITE_DOWN: ['a possible server issue', 'review hosting, DNS and redirects to find the cause and restore access'],
+    HOSTING_EXPIRED: ['a possible hosting suspension page', 'review the hosting account and backups, then restore the site or plan a migration'],
+  };
+  const [observation, fix] = kinds[cell(lead, 'Website Problem').toUpperCase()] ||
+    ['a possible parked-domain page', 'check where the domain points and help reconnect it to your hosting, or plan a new site if needed'];
   return `Hi, is the person who manages the website for ${business} available? This is Yash from PAP Web Solutions.\n\n${url} was flagged for ${observation}. Have you or your customers seen that? If it opens normally, I’ll check it again.\n\nIf the issue is confirmed, I can ${fix}. Would you like me to send you a short summary of what I find?`;
 }
 function status(lead) { return cell(lead, 'Call Status') || (cell(lead, 'Contacted').toLowerCase() === 'yes' ? 'Contacted' : 'Not contacted'); }

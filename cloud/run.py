@@ -20,7 +20,294 @@ HEADERS = ['Business Name','Profession','City','Area','Phone Number','WhatsApp',
 PRIVATE_HEADERS = ['Business Name','Profession','City','Area','Email','Instagram Handle',
     'Social Media Link','Website URL','Website Problem','Google Maps URL','Address','Google Place ID',
     'Email Status','Sent At','Thread ID','Last Error']
-ALLOWED_PROBLEMS = {'BAD_SSL', 'DOMAIN_PARKED', 'HOSTING_EXPIRED', 'WEBSITE_DOWN'}
+CITY_AREAS = {
+ "Mumbai": [
+  "Andheri",
+  "Bandra",
+  "Borivali",
+  "Dadar",
+  "Powai",
+  "Lower Parel",
+  "Worli",
+  "Malad",
+  "Goregaon",
+  "Kandivali",
+  "Vile Parle",
+  "Santacruz",
+  "Chembur",
+  "Ghatkopar",
+  "Mulund",
+  "Bhandup",
+  "Kurla",
+  "Colaba",
+  "Fort",
+  "Marine Lines",
+  "Charni Road",
+  "Girgaon",
+  "Grant Road",
+  "Byculla",
+  "Matunga",
+  "Sion",
+  "Vikhroli"
+ ],
+ "Navi Mumbai": [
+  "Vashi",
+  "Nerul",
+  "Belapur",
+  "Kharghar",
+  "Panvel",
+  "Airoli",
+  "Ghansoli",
+  "Kopar Khairane",
+  "Sanpada",
+  "Turbhe"
+ ],
+ "Thane": [
+  "Thane West",
+  "Thane East",
+  "Ghodbunder Road",
+  "Majiwada",
+  "Vartak Nagar",
+  "Kopri",
+  "Kolshet",
+  "Wagle Estate",
+  "Hiranandani Estate"
+ ],
+ "Pune": [
+  "Koregaon Park",
+  "Kothrud",
+  "Baner",
+  "Aundh",
+  "Hinjewadi",
+  "Wakad",
+  "Viman Nagar",
+  "Hadapsar",
+  "Shivajinagar",
+  "Camp"
+ ],
+ "Delhi": [
+  "Connaught Place",
+  "Dwarka",
+  "Rohini",
+  "Saket",
+  "Karol Bagh",
+  "Lajpat Nagar",
+  "Janakpuri",
+  "Pitampura",
+  "Vasant Kunj"
+ ],
+ "New Delhi": [
+  "Connaught Place",
+  "Chanakyapuri",
+  "Karol Bagh",
+  "Lajpat Nagar",
+  "Saket",
+  "Vasant Kunj",
+  "Green Park"
+ ],
+ "Bengaluru": [
+  "Indiranagar",
+  "Koramangala",
+  "Whitefield",
+  "Jayanagar",
+  "HSR Layout",
+  "Marathahalli",
+  "Electronic City",
+  "MG Road"
+ ],
+ "Hyderabad": [
+  "Banjara Hills",
+  "Jubilee Hills",
+  "Gachibowli",
+  "Hitech City",
+  "Madhapur",
+  "Kukatpally",
+  "Secunderabad"
+ ],
+ "Chennai": [
+  "T Nagar",
+  "Anna Nagar",
+  "Adyar",
+  "Velachery",
+  "Nungambakkam",
+  "Mylapore",
+  "OMR"
+ ],
+ "Kolkata": [
+  "Park Street",
+  "Salt Lake",
+  "New Town",
+  "Ballygunge",
+  "Howrah",
+  "Gariahat",
+  "Dum Dum"
+ ],
+ "Ahmedabad": [
+  "Navrangpura",
+  "Satellite",
+  "Bopal",
+  "Prahlad Nagar",
+  "Maninagar",
+  "SG Highway",
+  "Vastrapur"
+ ],
+ "Surat": [
+  "Adajan",
+  "Vesu",
+  "Varachha",
+  "Katargam",
+  "City Light",
+  "Piplod"
+ ],
+ "Jaipur": [
+  "Vaishali Nagar",
+  "Malviya Nagar",
+  "C Scheme",
+  "Mansarovar",
+  "Raja Park",
+  "Tonk Road"
+ ],
+ "Lucknow": [
+  "Gomti Nagar",
+  "Hazratganj",
+  "Indira Nagar",
+  "Aliganj",
+  "Aminabad",
+  "Mahanagar"
+ ],
+ "Nagpur": [
+  "Dharampeth",
+  "Sitabuldi",
+  "Sadar",
+  "Manish Nagar",
+  "Wardha Road",
+  "Civil Lines",
+  "Itwari",
+  "Besa"
+ ],
+ "Nashik": [
+  "Nashik Road",
+  "College Road",
+  "Gangapur Road",
+  "Panchavati",
+  "Indira Nagar",
+  "Satpur",
+  "Cidco",
+  "Dwarka"
+ ],
+ "Indore": [
+  "Vijay Nagar",
+  "Palasia",
+  "Rajwada",
+  "Bhawarkuan",
+  "Saket",
+  "Sapna Sangeeta",
+  "Rau",
+  "Mahalakshmi Nagar"
+ ],
+ "Bhopal": [
+  "MP Nagar",
+  "Arera Colony",
+  "New Market",
+  "Kolar Road",
+  "Bittan Market",
+  "Hoshangabad Road",
+  "Shahpura",
+  "Habibganj"
+ ],
+ "Vadodara": [
+  "Alkapuri",
+  "Fatehgunj",
+  "Manjalpur",
+  "Gotri",
+  "Karelibaug",
+  "Akota",
+  "Vasna Road",
+  "Sayajigunj"
+ ],
+ "Rajkot": [
+  "Kalawad Road",
+  "Yagnik Road",
+  "Race Course",
+  "University Road",
+  "Raiya Road",
+  "Mavdi",
+  "Gondal Road",
+  "150 Feet Ring Road"
+ ],
+ "Gurugram": [
+  "Sector 14",
+  "Golf Course Road",
+  "DLF Phase 1",
+  "Sohna Road",
+  "MG Road",
+  "Udyog Vihar",
+  "Sushant Lok",
+  "Sector 56"
+ ],
+ "Noida": [
+  "Sector 18",
+  "Sector 62",
+  "Sector 50",
+  "Sector 15",
+  "Sector 135",
+  "Greater Noida",
+  "Sector 137",
+  "Sector 63"
+ ],
+ "Chandigarh": [
+  "Sector 17",
+  "Sector 22",
+  "Sector 35",
+  "Sector 8",
+  "Sector 34",
+  "Industrial Area",
+  "Manimajra",
+  "Sector 43"
+ ],
+ "Kochi": [
+  "Edappally",
+  "Kakkanad",
+  "Marine Drive",
+  "Panampilly Nagar",
+  "Fort Kochi",
+  "Vyttila",
+  "Palarivattom",
+  "Aluva"
+ ],
+ "Coimbatore": [
+  "RS Puram",
+  "Gandhipuram",
+  "Peelamedu",
+  "Saibaba Colony",
+  "Race Course",
+  "Singanallur",
+  "Vadavalli",
+  "Ganapathy"
+ ],
+ "Visakhapatnam": [
+  "Dwaraka Nagar",
+  "MVP Colony",
+  "Gajuwaka",
+  "Siripuram",
+  "Madhurawada",
+  "Rushikonda",
+  "Seethammadhara",
+  "Maharani Peta"
+ ],
+ "Patna": [
+  "Boring Road",
+  "Kankarbagh",
+  "Bailey Road",
+  "Patliputra",
+  "Rajendra Nagar",
+  "Gandhi Maidan",
+  "Danapur",
+  "Kurji"
+ ]
+}
+
+ALLOWED_PROBLEMS = {'BAD_SSL', 'DOMAIN_PARKED', 'HOSTING_EXPIRED', 'WEBSITE_DOWN', 'NO_HTTPS', 'NOT_MOBILE_FRIENDLY'}
 CONTACT_FIELDS = ('Phone Number', 'WhatsApp', 'Instagram Handle', 'Social Media Link')
 MAX_SEARCHES = 5000
 FREE_MONTHLY_LIMIT = int(os.environ.get('FREE_MONTHLY_LIMIT', '7000'))  # Enterprise-tier free calls on Google's India pricing
@@ -104,7 +391,8 @@ CATEGORY_FLAGS = {'CAT_RESTAURANTS': 'restaurants', 'CAT_DENTISTS': 'dentists', 
     'CAT_HOSPITALS': 'hospitals', 'CAT_LAW_FIRMS': 'law firms', 'CAT_REAL_ESTATE_BROKERS': 'real estate brokers',
     'CAT_SALONS': 'salons', 'CAT_GYMS': 'gyms', 'CAT_CAFES': 'cafes', 'CAT_INTERIOR_DESIGNERS': 'interior designers'}
 PROBLEM_FLAGS = {'PROB_BAD_SSL': 'BAD_SSL', 'PROB_DOMAIN_PARKED': 'DOMAIN_PARKED',
-    'PROB_HOSTING_EXPIRED': 'HOSTING_EXPIRED', 'PROB_WEBSITE_DOWN': 'WEBSITE_DOWN'}
+    'PROB_HOSTING_EXPIRED': 'HOSTING_EXPIRED', 'PROB_WEBSITE_DOWN': 'WEBSITE_DOWN',
+    'PROB_NO_HTTPS': 'NO_HTTPS', 'PROB_NOT_MOBILE_FRIENDLY': 'NOT_MOBILE_FRIENDLY'}
 
 
 def ticked(flags):
@@ -159,6 +447,8 @@ def main():
               'max_results':int(os.environ.get('SEARCH_SIZE','20')), 'pages':pages, 'problems':sorted(problems)}
     categories = list(dict.fromkeys(ticked(CATEGORY_FLAGS) + split_list('SEARCH_CATEGORIES')))
     areas = split_list('SEARCH_AREAS') or [config['city']]
+    if os.environ.get('SEARCH_AREAS', '').strip().lower() == 'auto':
+        areas = CITY_AREAS.get(config['city'].title(), CITY_AREAS.get(config['city'])) or [config['city']]
     if not config['city'] or len(config['city'])>120 or not re.fullmatch('[A-Z]{2}',config['region']):
         raise ValueError('Enter a city and two-letter country code.')
     if not 1 <= len(categories) <= 15 or any(len(p)>120 for p in categories) or not 1 <= config['max_results'] <= 20 or not 1 <= pages <= 3:

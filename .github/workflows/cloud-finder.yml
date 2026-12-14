@@ -11,7 +11,7 @@ on:
         required: true
         default: IN
       areas:
-        description: Localities, comma separated (up to 30). Leave blank to search the whole city.
+        description: Localities, comma separated (up to 30). Leave blank to search the whole city. (or type auto to use the built-in localities for the chosen city)
         required: false
         default: 'Andheri,Bandra,Borivali,Dadar,Powai,Lower Parel,Worli,Malad,Goregaon,Kandivali,Vile Parle,Santacruz,Chembur,Ghatkopar,Mulund,Bhandup,Kurla,Colaba,Fort,Marine Lines,Charni Road,Girgaon,Grant Road,Byculla,Matunga,Sion,Vikhroli'
       cat_restaurants:
@@ -74,6 +74,14 @@ on:
         description: Problem - Website down
         type: boolean
         default: true
+      prob_no_https:
+        description: Problem - No HTTPS (site shows Not secure)
+        type: boolean
+        default: true
+      prob_not_mobile_friendly:
+        description: Problem - Not mobile-friendly (no mobile viewport)
+        type: boolean
+        default: true
       include_email_only:
         description: Also find email-only leads (saved to the hidden private tab, local CRM only)
         type: boolean
@@ -125,6 +133,8 @@ jobs:
           PROB_DOMAIN_PARKED: ${{ inputs.prob_domain_parked }}
           PROB_HOSTING_EXPIRED: ${{ inputs.prob_hosting_expired }}
           PROB_WEBSITE_DOWN: ${{ inputs.prob_website_down }}
+          PROB_NO_HTTPS: ${{ inputs.prob_no_https }}
+          PROB_NOT_MOBILE_FRIENDLY: ${{ inputs.prob_not_mobile_friendly }}
           SEARCH_SIZE: ${{ inputs.max_results }}
           SEARCH_AREAS: ${{ inputs.areas }}
           INCLUDE_EMAIL_ONLY: ${{ inputs.include_email_only }}

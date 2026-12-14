@@ -31,3 +31,5 @@ Run `python -m http.server 8080` in this directory and open `http://localhost:80
 ## Automatic email (Apps Script)
 
 `apps-script/Code.gs` can email leads in the hidden `Private Email Leads` tab (email, no phone or WhatsApp). It runs from a time trigger only, never from the public web app. Paste the file into the Apps Script project, run `sendTestToMe` once and approve the Gmail permission, check the test email, then run `enableAutoSend`. It sends up to 100 emails a day between 09:00 and 19:00 India time; anything over the limit waits for 09:00 the next day. Run `disableAutoSend` to stop. Replies and bounces are detected hourly and recorded in the tab's `Email Status` column, and the local CRM imports `sent` as contacted so it does not email them again.
+
+The cloud finder also flags sites with no HTTPS (served over plain `http`) and sites with no mobile viewport tag (`NOT_MOBILE_FRIENDLY`). Type `auto` in the Areas box to search the built-in localities for the chosen city (27 cities are built in); any other city or country can be typed in by hand with its two-letter country code.

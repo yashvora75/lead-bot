@@ -105,7 +105,9 @@ const ISSUE_TEXT = {
   BAD_SSL: 'a security certificate warning',
   DOMAIN_PARKED: 'a parked domain page',
   HOSTING_EXPIRED: 'a suspended hosting page',
-  WEBSITE_DOWN: 'a server error'
+  WEBSITE_DOWN: 'a server error',
+  NO_HTTPS: 'a \u201cNot secure\u201d warning in the browser',
+  NOT_MOBILE_FRIENDLY: 'a layout that is hard to use on a phone'
 };
 const PORTFOLIO_LINKS = [
   'https://yashvora75.github.io/nikhil-demo/', 'https://vistaarapaar.com/', 'https://deltazen.co.in/',
