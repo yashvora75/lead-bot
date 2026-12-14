@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import importlib.util
 import os
+import time
 import ipaddress
 from pathlib import Path
 import socket
@@ -86,13 +87,24 @@ class Finder:
                     'pageSize': self.config['max_results'], 'languageCode': 'en', 'regionCode': self.config['region']}
             if token:
                 body['pageToken'] = token
-            try:
-                response = self.session.post('https://places.googleapis.com/v1/places:searchText',
-                    headers={'X-Goog-Api-Key': self.key, 'X-Goog-FieldMask':
+            response = None
+            for attempt in range(3):
+                if attempt:
+                    time.sleep(6 * attempt)
+                    self.reserve()  # a retry may be billed too, so it counts against the quota
+                try:
+                    response = self.session.post('https://places.googleapis.com/v1/places:searchText',
+                        headers={'X-Goog-Api-Key': self.key, 'X-Goog-FieldMask':
                         'nextPageToken,places.id,places.displayName,places.formattedAddress,places.googleMapsUri,places.nationalPhoneNumber,places.internationalPhoneNumber,places.websiteUri,places.businessStatus'},
                     json=body, timeout=(5, 25))
-            except self.requests.RequestException:
-                raise ValueError('Google Places could not be reached. The search stopped without an automatic retry.') from None
+                except self.requests.RequestException:
+                    response = None
+                    continue
+                if response.status_code in (429, 500, 502, 503, 504):
+                    continue
+                break
+            if response is None:
+                raise ValueError('Google Places could not be reached after 3 tries. The search stopped.') from None
             if not response.ok:
                 raise ValueError(f'Google Places returned HTTP {response.status_code}. Check Places API enablement, key restrictions, billing and quota.')
             data = response.json()
