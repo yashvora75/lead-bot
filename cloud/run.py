@@ -742,14 +742,33 @@ def ensure_private_tab(sheet, tab):
     return tab
 
 
-def publish(sheet, results, problems, include_email_only, international=False):
+_CACHE = {}
+
+
+def with_retry(call, *args, **kwargs):
+    """Google Sheets allows about 60 reads a minute; wait and retry when it says slow down."""
+    import gspread
+    for attempt in range(7):
+        try:
+            return call(*args, **kwargs)
+        except gspread.exceptions.APIError as error:
+            code = getattr(getattr(error, 'response', None), 'status_code', 0)
+            if code not in (429, 500, 502, 503, 504) or attempt == 6:
+                raise
+            wait = 20 * (attempt + 1)
+            print(f'Google Sheets said slow down (HTTP {code}); waiting {wait}s and retrying.', flush=True)
+            time.sleep(wait)
+
+
+def load_sheet_state(sheet):
+    """Read every tab once per run; later searches reuse the saved list instead of re-reading the whole Sheet."""
     seen, target, private = set(), None, None
-    for tab in sheet.worksheets():
+    for tab in with_retry(sheet.worksheets):
         if tab.title == PRIVATE_TAB:
             private = tab
         elif tab._properties.get('hidden') or tab.title in ('Archive - Mixed Leads','Activity Log'):
             continue
-        values = tab.get_all_values()
+        values = with_retry(tab.get_all_values)
         if tab.title == TAB:
             target = tab
             if not values or values[0] != HEADERS:
@@ -759,6 +778,13 @@ def publish(sheet, results, problems, include_email_only, international=False):
         if values:
             for row in values[1:]:
                 seen.update(identity(dict(zip(values[0],row))))
+    _CACHE.update(seen=seen, target=target, private=private)
+
+
+def publish(sheet, results, problems, include_email_only, international=False):
+    if 'seen' not in _CACHE:
+        load_sheet_state(sheet)
+    seen, target, private = _CACHE['seen'], _CACHE['target'], _CACHE['private']
     shared, hidden = [], []
     for record in results:
         keys = identity(record)
@@ -776,12 +802,14 @@ def publish(sheet, results, problems, include_email_only, international=False):
             seen.update(keys)
     if shared:
         if target is None:
-            target = sheet.add_worksheet(title=TAB, rows=1000, cols=len(HEADERS))
-            target.update(values=[HEADERS], range_name='A1', value_input_option='RAW')
-        target.append_rows(shared, value_input_option='RAW', table_range='A1:S')
+            target = with_retry(sheet.add_worksheet, title=TAB, rows=1000, cols=len(HEADERS))
+            with_retry(target.update, values=[HEADERS], range_name='A1', value_input_option='RAW')
+            _CACHE['target'] = target
+        with_retry(target.append_rows, shared, value_input_option='RAW', table_range='A1:S')
     if hidden:
         private = ensure_private_tab(sheet, private)
-        private.append_rows(hidden, value_input_option='RAW', table_range='A1:R')
+        _CACHE['private'] = private
+        with_retry(private.append_rows, hidden, value_input_option='RAW', table_range='A1:R')
     return len(shared), len(hidden)
 
 
@@ -945,5 +973,7 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except Exception:
+    except Exception as error:
+        # Show what actually failed (never the secrets themselves) so a failed run is easy to diagnose.
+        print(f'Error: {type(error).__name__}: {str(error)[:400]}', flush=True)
         raise SystemExit('Cloud discovery stopped. Check workflow inputs, repository secrets, Places billing and Sheet access. Earlier successful writes remain saved.') from None
