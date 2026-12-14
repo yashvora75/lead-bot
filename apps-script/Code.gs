@@ -38,7 +38,8 @@ function saveLead_(request) {
   const tabName = String(request.tab || '');
   if (!tabName || EXCLUDED_TABS.includes(tabName)) throw new Error('Invalid lead tab');
   const ss = SpreadsheetApp.openById(SHEET_ID);
-  const lock = LockService.getScriptLock();
+  // A separate lock from the email sender (which holds the script lock for minutes while it sends), so saves are not blocked.
+  const lock = LockService.getUserLock();
   lock.waitLock(30000);
   try {
     const sheet = ss.getSheetByName(tabName), logSheet = ss.getSheetByName(LOG_TAB);
@@ -58,13 +59,20 @@ function saveLead_(request) {
     if (!names.length || names.some(name => !EDIT_FIELDS.includes(name))) throw new Error('Invalid edit fields');
     const before = {}, after = {};
     for (const name of names) {
-      const index = headers.indexOf(name);
-      if (index < 0) throw new Error('Missing column: ' + name);
-      if (rows[rowIndex][index] !== String(request.before[name] || '')) throw new Error(name + ' was changed by someone else. Refresh and try again.');
+      let index = headers.indexOf(name);
+      if (index < 0) {
+        // Older lead tabs were created without the CRM columns; add the column the first time it is edited.
+        index = headers.length;
+        sheet.getRange(1, index + 1).setValue(name);
+        headers.push(name);
+      }
+      if (String(rows[rowIndex][index] || '') !== String(request.before[name] || '')) throw new Error(name + ' was changed by someone else. Refresh and try again.');
       before[name] = rows[rowIndex][index]; after[name] = String(changes[name]);
     }
-    const amount = Number('Deal Amount' in after ? after['Deal Amount'] : rows[rowIndex][headers.indexOf('Deal Amount')]);
-    const paid = Number('Amount Paid' in after ? after['Amount Paid'] : rows[rowIndex][headers.indexOf('Amount Paid')]);
+    // A missing or empty amount counts as 0 (older tabs have no amount columns, and Number(undefined) is NaN).
+    const toAmount_ = value => Number(String(value === undefined || value === null ? '' : value).replace(/,/g, '').trim() || 0);
+    const amount = toAmount_('Deal Amount' in after ? after['Deal Amount'] : rows[rowIndex][headers.indexOf('Deal Amount')]);
+    const paid = toAmount_('Amount Paid' in after ? after['Amount Paid'] : rows[rowIndex][headers.indexOf('Amount Paid')]);
     if (!Number.isFinite(amount) || !Number.isFinite(paid) || amount < 0 || paid < 0 || paid > amount) throw new Error('Invalid deal amounts');
     if ('Call Status' in after) {
       const called = !['Not called','Not contacted','New','Pending'].includes(after['Call Status']);
