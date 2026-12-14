@@ -106,6 +106,7 @@ jobs:
       - run: python -m pip install -r cloud/requirements.txt
       - run: python cloud/run.py
         env:
+          PYTHONUNBUFFERED: '1'
           SEARCH_CITY: ${{ inputs.city }}
           SEARCH_REGION: ${{ inputs.region }}
           SEARCH_CATEGORIES: ${{ inputs.extra_categories }}

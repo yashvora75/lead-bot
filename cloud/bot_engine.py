@@ -86,6 +86,21 @@ def fetch_website(url):
     except Exception as e:
         return None, "", str(e)
 
+def fetch_contact_page(url):
+    """Fetch a page to read public contact details. Sites with a broken certificate are retried
+    without verification, because those are exactly the leads whose email we still want."""
+    try:
+        return requests.get(url, headers=HEADERS, timeout=10, allow_redirects=True)
+    except requests.exceptions.SSLError:
+        try:
+            import urllib3
+            urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+            return requests.get(url, headers=HEADERS, timeout=10, allow_redirects=True, verify=False)
+        except Exception:
+            return None
+    except Exception:
+        return None
+
 def is_social_media_url(url):
     url = normalize_url(url).lower()
     return any(domain in url for domain in SOCIAL_MEDIA_DOMAINS)
@@ -190,13 +205,11 @@ def extract_email(base_url):
         if url in seen:
             continue
         seen.add(url)
-        try:
-            res = requests.get(url, headers=HEADERS, timeout=10, allow_redirects=True)
+        res = fetch_contact_page(url)
+        if res is not None:
             emails = _parse_emails(res.text)
             if emails:
                 return emails[0]
-        except Exception:
-            pass
     return ""
 
 def extract_whatsapp(html):
@@ -249,6 +262,8 @@ def make_row(place, area, profession):
     if website and not is_social_media_url(website):
         try:
             r, _, _ = fetch_website(website)
+            if r is None:
+                r = fetch_contact_page(normalize_url(website))
             if r:
                 page_html = r.text
         except Exception:
