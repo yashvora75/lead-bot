@@ -156,8 +156,9 @@ function applyFilters() {
   const query = $('search').value.toLowerCase().trim();
   const tab = $('tab-filter').value, contact = $('contact-filter').value, filterStatus = $('status-filter').value;
   const stageFilter = $('stage-filter').value, paymentFilter = $('payment-filter').value;
+  const crossView = Boolean(filterStatus || stageFilter || paymentFilter);
   state.filtered = state.leads.filter(lead => {
-    if(leadView(lead)!==state.view)return false;
+    if(!crossView&&leadView(lead)!==state.view)return false;
     if (tab && lead._tab !== tab) return false;
     if (query && !['Business Name','City','Area','Profession','Business Type','Email','Phone Number','Instagram Handle'].some(k => cell(lead,k).toLowerCase().includes(query))) return false;
     if (contact === 'phone' && !has(cell(lead, 'Phone Number') || cell(lead, 'Phone'))) return false;
@@ -177,7 +178,8 @@ function render() {
   $('lead-workspace').hidden=state.view==='logs';
   $('log-view').hidden=state.view!=='logs';
   if(state.view==='logs'){renderLogs();return}
-  $('view-title').firstChild.textContent={new:'New leads ',contacted:'Contacted leads ',ongoing:'Deals ongoing ',closed:'Clients closed ',lost:'Not interested '}[state.view];
+  const crossView = Boolean($('status-filter').value || $('stage-filter').value || $('payment-filter').value);
+  $('view-title').firstChild.textContent=crossView?'Filtered leads (all tabs) ':{new:'New leads ',contacted:'Contacted leads ',ongoing:'Deals ongoing ',closed:'Clients closed ',lost:'Not interested '}[state.view];
   $('loaded-count').textContent=`${state.leads.length.toLocaleString()} total leads loaded from ${Object.keys(state.headersByTab).length||1} Sheet tab(s).`;
   const start = state.page * PAGE_SIZE;
   const page = state.filtered.slice(start, start + PAGE_SIZE);
