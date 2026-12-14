@@ -100,6 +100,24 @@ const SEND_START_HOUR = 9;       // First email of each day goes out at 09:00 (S
 const SEND_END_HOUR = 19;        // No sending from 19:00 until the next 09:00.
 const EMAILS_PER_RUN = 10;       // Each 10-minute run sends at most this many, 20 s apart.
 const SEND_GAP_MS = 20000;
+// International leads are emailed in their own morning: from INTL_START_HOUR until INTL_END_HOUR, local time.
+// Daylight saving is handled automatically. A city that is not listed is treated as an Indian lead (SEND_TZ).
+const INTL_START_HOUR = 9;
+const INTL_END_HOUR = 12;
+const CITY_TIMEZONES = {
+  'new york': 'America/New_York', 'philadelphia': 'America/New_York', 'boston': 'America/New_York',
+  'atlanta': 'America/New_York', 'miami': 'America/New_York', 'washington dc': 'America/New_York',
+  'chicago': 'America/Chicago', 'houston': 'America/Chicago', 'san antonio': 'America/Chicago',
+  'dallas': 'America/Chicago', 'austin': 'America/Chicago', 'denver': 'America/Denver',
+  'phoenix': 'America/Phoenix', 'los angeles': 'America/Los_Angeles', 'san diego': 'America/Los_Angeles',
+  'san jose': 'America/Los_Angeles', 'san francisco': 'America/Los_Angeles', 'seattle': 'America/Los_Angeles',
+  'las vegas': 'America/Los_Angeles',
+  'toronto': 'America/Toronto', 'montreal': 'America/Toronto', 'ottawa': 'America/Toronto',
+  'mississauga': 'America/Toronto', 'brampton': 'America/Toronto', 'quebec city': 'America/Toronto',
+  'hamilton': 'America/Toronto', 'winnipeg': 'America/Winnipeg', 'calgary': 'America/Edmonton',
+  'edmonton': 'America/Edmonton', 'vancouver': 'America/Vancouver',
+  'dubai': 'Asia/Dubai', 'london': 'Europe/London'
+};
 const SENDER_NAME = 'Yash Vora';
 const ISSUE_TEXT = {
   BAD_SSL: 'a security certificate warning',
@@ -150,6 +168,7 @@ function emailColumns_(header) {
     col[name] = header.indexOf(name);
     if (col[name] < 0) throw new Error('Private Email Leads is missing the "' + name + '" column.');
   });
+  col['City'] = header.indexOf('City');   // optional: tells us the lead's time zone
   return col;
 }
 
@@ -238,8 +257,6 @@ function sendQueuedEmails() {
     if (!sheet) return;
     checkRepliesAndBounces_(sheet, props);
     const now = new Date();
-    const hour = Number(Utilities.formatDate(now, SEND_TZ, 'H'));
-    if (hour < SEND_START_HOUR || hour >= SEND_END_HOUR) return;
 
     const rows = sheet.getDataRange().getDisplayValues();
     const col = emailColumns_(rows[0]);
@@ -255,6 +272,12 @@ function sendQueuedEmails() {
       const r = rows[i];
       const email = r[col['Email']].trim().toLowerCase();
       if (r[col['Email Status']] || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || alreadyEmailed.has(email)) continue;
+      // Each lead is only emailed inside its own morning window (Indian leads: 09:00-19:00 IST).
+      const leadTz = col['City'] >= 0 ? CITY_TIMEZONES[String(r[col['City']] || '').trim().toLowerCase()] : '';
+      const leadHour = Number(Utilities.formatDate(now, leadTz || SEND_TZ, 'H'));
+      const startHour = leadTz ? INTL_START_HOUR : SEND_START_HOUR;
+      const endHour = leadTz ? INTL_END_HOUR : SEND_END_HOUR;
+      if (leadHour < startHour || leadHour >= endHour) continue;
       const rowNumber = i + 1;
       const statusRange = sheet.getRange(rowNumber, col['Email Status'] + 1, 1, 4);
       try {
