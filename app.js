@@ -6,7 +6,7 @@ const LOG_TAB = 'Activity Log';
 const LOG_HEADERS = ['Timestamp','User Email','User ID','Action','Business Name','Lead Tab','Google Place ID','Changed Fields','Before','After'];
 const PAGE_SIZE = 30;
 const $ = id => document.getElementById(id);
-const VIEWS=['new','contacted','ongoing','closed','logs'];
+const VIEWS=['new','contacted','ongoing','closed','lost','logs'];
 const initialView=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'new';
 const state = { leads: [], filtered: [], page: 0, token: '', tokenClient: null, source: '', activeLead: null, headersByTab: {}, view: initialView, user: null, logs: [], logSheetId: null, logPage: 0 };
 const EDIT_FIELDS = ['Call Notes','Call Status','Follow-up Date & Time','Lead Stage','Deal Sealed','Client Onboarded','Deal Amount','Deal Currency','Payment Status','Amount Paid','Deal Sealed Date'];
@@ -96,8 +96,10 @@ function dateTimeInput(value) {
 function stage(lead) { return cell(lead,'Lead Stage') || 'New'; }
 function payment(lead) { return cell(lead,'Payment Status') || 'Unpaid'; }
 function isSealed(lead) { return cell(lead,'Deal Sealed') === 'Yes' || ['Deal Sealed','Client Onboarded'].includes(stage(lead)); }
+function isLost(lead){return stage(lead)==='Lost'||['not interested','wrong number','do not call'].includes(cell(lead,'Call Status').trim().toLowerCase());}
 function leadView(lead) {
   if(isSealed(lead)||cell(lead,'Client Onboarded')==='Yes')return 'closed';
+  if(isLost(lead))return 'lost';
   if(['Interested','Proposal Sent','Negotiating'].includes(stage(lead)))return 'ongoing';
   if(isContacted(lead)||stage(lead)!=='New')return 'contacted';
   return 'new';
@@ -134,7 +136,7 @@ function updateTabs() {
   $('tab-filter').replaceChildren(new Option('All tabs', ''), ...names.map(x => new Option(x, x)));
 }
 function renderStats() {
-  for(const view of ['new','contacted','ongoing','closed'])$('count-'+view).textContent=state.leads.filter(x=>leadView(x)===view).length.toLocaleString();
+  for(const view of ['new','contacted','ongoing','closed','lost'])$('count-'+view).textContent=state.leads.filter(x=>leadView(x)===view).length.toLocaleString();
   $('count-logs').textContent=state.logs.length.toLocaleString();
   for(const button of document.querySelectorAll('.view-tabs button'))button.classList.toggle('active',button.dataset.view===state.view);
   const items = [
@@ -175,7 +177,7 @@ function render() {
   $('lead-workspace').hidden=state.view==='logs';
   $('log-view').hidden=state.view!=='logs';
   if(state.view==='logs'){renderLogs();return}
-  $('view-title').firstChild.textContent={new:'New leads ',contacted:'Contacted leads ',ongoing:'Deals ongoing ',closed:'Clients closed '}[state.view];
+  $('view-title').firstChild.textContent={new:'New leads ',contacted:'Contacted leads ',ongoing:'Deals ongoing ',closed:'Clients closed ',lost:'Not interested '}[state.view];
   $('loaded-count').textContent=`${state.leads.length.toLocaleString()} total leads loaded from ${Object.keys(state.headersByTab).length||1} Sheet tab(s).`;
   const start = state.page * PAGE_SIZE;
   const page = state.filtered.slice(start, start + PAGE_SIZE);

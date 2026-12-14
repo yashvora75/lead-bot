@@ -12,7 +12,7 @@
   <style>[hidden]{display:none!important}</style>
   <script src="public-config.js"></script>
   <script src="planner-data.js?v=1"></script>
-  <script src="app.js?v=13" defer></script>
+  <script src="app.js?v=14" defer></script>
   <script src="planner.js?v=1" defer></script>
 </head>
 <body>
@@ -29,7 +29,7 @@
     </section>
     <section id="dashboard" hidden>
       <div class="stats" id="stats"></div>
-      <nav class="view-tabs" aria-label="Lead workflow"><button type="button" data-view="new" class="active">New <span id="count-new">0</span></button><button type="button" data-view="contacted">Contacted <span id="count-contacted">0</span></button><button type="button" data-view="ongoing">Deals ongoing <span id="count-ongoing">0</span></button><button type="button" data-view="closed">Clients closed <span id="count-closed">0</span></button><button type="button" data-view="logs">Activity logs <span id="count-logs">0</span></button></nav>
+      <nav class="view-tabs" aria-label="Lead workflow"><button type="button" data-view="new" class="active">New <span id="count-new">0</span></button><button type="button" data-view="contacted">Contacted <span id="count-contacted">0</span></button><button type="button" data-view="ongoing">Deals ongoing <span id="count-ongoing">0</span></button><button type="button" data-view="closed">Clients closed <span id="count-closed">0</span></button><button type="button" data-view="lost">Not interested <span id="count-lost">0</span></button><button type="button" data-view="logs">Activity logs <span id="count-logs">0</span></button></nav>
       <div id="lead-workspace" class="workspace card">
         <div class="workspace-head"><div><p class="eyebrow">LEAD QUEUE · NEAREST TO KANDIVALI FIRST</p><h2 id="view-title">New leads <span id="result-count"></span></h2><p id="loaded-count" class="helper"></p></div><div class="tools"><input id="search" type="search" placeholder="Search business, city, email…" aria-label="Search leads"><select id="tab-filter" aria-label="Sheet tab"><option value="">All tabs</option></select><select id="contact-filter" aria-label="Contact method"><option value="">Any contact</option><option value="phone">Has phone</option><option value="email">Has email</option><option value="social">Has social</option></select><select id="status-filter" aria-label="Call status"><option value="">Any status</option><option value="pending">Not contacted</option><option value="followup">Follow-up due</option><option value="contacted">Contacted</option></select><select id="stage-filter" aria-label="Lead stage"><option value="">Any stage</option><option>New</option><option>Contacted</option><option>Interested</option><option>Proposal Sent</option><option>Negotiating</option><option>Deal Sealed</option><option>Client Onboarded</option><option>Lost</option></select><select id="payment-filter" aria-label="Payment status"><option value="">Any payment</option><option>Unpaid</option><option>Half Paid</option><option>Full Paid</option></select></div></div>
         <div id="notice" class="notice" hidden></div>
