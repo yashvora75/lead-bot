@@ -40,8 +40,8 @@ function contactLinks(lead) {
   const handle=cell(lead,'Instagram Handle').replace(/^@/,'');
   const social = safeUrl(cell(lead, 'Social Media Link') || cell(lead, 'Instagram Link') || (handle?`https://www.instagram.com/${handle}/`:''));
   const whatsapp=phoneUrl(cell(lead,'WhatsApp'));
-  if (phoneUrl(phone)) box.append(link('Call', phoneUrl(phone)));
-  if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) box.append(link('Email', `mailto:${email}`));
+  if (phoneUrl(phone)) box.append(link('☎ ' + phone, phoneUrl(phone)));
+  if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) box.append(link('✉ ' + email, `mailto:${email}`));
   if(whatsapp)box.append(link('WhatsApp',`https://wa.me/${cell(lead,'WhatsApp').replace(/\D/g,'')}`));
   if (social) box.append(link('Social ↗', social));
   if (!box.children.length) box.append(el('span', 'sub', 'No contact method'));
