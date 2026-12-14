@@ -771,9 +771,10 @@ def load_sheet_state(sheet):
         values = with_retry(tab.get_all_values)
         if tab.title == TAB:
             target = tab
-            if not values or values[0] != HEADERS:
+            # The CRM adds its own columns (Call Notes, Lead Stage, ...) after the finder's columns; only the first ones must match.
+            if not values or values[0][:len(HEADERS)] != HEADERS:
                 raise ValueError('Unexpected CRM Discoveries headers.')
-        if tab.title == PRIVATE_TAB and values and values[0] != PRIVATE_HEADERS:
+        if tab.title == PRIVATE_TAB and values and values[0][:len(PRIVATE_HEADERS)] != PRIVATE_HEADERS:
             raise ValueError('Unexpected Private Email Leads headers.')
         if values:
             for row in values[1:]:
