@@ -693,10 +693,20 @@ FREE_MONTHLY_LIMIT = int(os.environ.get('FREE_MONTHLY_LIMIT', '7000'))  # Enterp
 
 
 def identity(row):
+    """All the ways a lead can be recognised. Older tabs have no Place ID, so also match on
+    name + website and on name + phone, otherwise the same business is saved twice."""
     place = str(row.get('Google Place ID') or row.get('Place ID') or '').strip()
     business = str(row.get('Business Name','')).strip().casefold()
-    website = str(row.get('Website URL','')).strip().rstrip('/').casefold()
-    return ('place',place) if place else ('business',business,website)
+    website = re.sub(r'^https?://(www\.)?', '', str(row.get('Website URL','')).strip().casefold()).rstrip('/')
+    phone = re.sub(r'\D', '', str(row.get('Phone Number','')))[-10:]
+    keys = set()
+    if place:
+        keys.add(('place', place))
+    if business and website:
+        keys.add(('business', business, website))
+    if business and len(phone) >= 8:
+        keys.add(('phone', business, phone))
+    return keys or {('business', business, website)}
 
 
 def shared_row(record, problems, international=False):
@@ -742,22 +752,23 @@ def publish(sheet, results, problems, include_email_only, international=False):
         if tab.title == PRIVATE_TAB and values and values[0] != PRIVATE_HEADERS:
             raise ValueError('Unexpected Private Email Leads headers.')
         if values:
-            seen.update(identity(dict(zip(values[0],row))) for row in values[1:])
+            for row in values[1:]:
+                seen.update(identity(dict(zip(values[0],row))))
     shared, hidden = [], []
     for record in results:
-        key = identity(record)
-        if key in seen:
+        keys = identity(record)
+        if keys & seen:
             continue
         if include_email_only:
             row = private_row(record, problems, international)
             if row:
                 hidden.append(row)
-                seen.add(key)
+                seen.update(keys)
                 continue
         row = shared_row(record, problems, international)
         if row:
             shared.append(row)
-            seen.add(key)
+            seen.update(keys)
     if shared:
         if target is None:
             target = sheet.add_worksheet(title=TAB, rows=1000, cols=len(HEADERS))
