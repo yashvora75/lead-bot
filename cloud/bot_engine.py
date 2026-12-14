@@ -239,6 +239,85 @@ def _parse_emails(text):
         and not is_placeholder_email(e)
     ]
 
+# ---- Email quality: only keep addresses that are likely to be read and able to receive mail ----
+FREE_MAIL = {"gmail.com", "googlemail.com", "yahoo.com", "yahoo.in", "yahoo.co.in", "ymail.com", "outlook.com", "hotmail.com",
+             "live.com", "msn.com", "icloud.com", "me.com", "aol.com", "proton.me", "protonmail.com", "rediffmail.com", "zoho.com"}
+UNMONITORED_LOCALS = {"webmaster", "postmaster", "hostmaster", "abuse", "root", "noreply", "no-reply", "donotreply", "do-not-reply",
+                      "mailer-daemon", "bounce", "bounces", "privacy", "dmarc", "spam", "security", "domains", "whois"}
+LOW_VALUE_LOCALS = {"admin", "administrator", "support", "helpdesk", "sales", "marketing", "hr", "careers", "jobs", "billing", "accounts"}
+GOOD_LOCALS = {"info", "contact", "hello", "hi", "enquiry", "enquiries", "inquiry", "reservations", "booking", "bookings", "reception", "office", "mail"}
+SECOND_LEVEL = {"co", "com", "org", "net", "gov", "ac", "edu", "ltd", "plc", "nic", "res", "gen", "firm", "ind"}
+_MAIL_DOMAIN_CACHE = {}
+
+def registrable_domain(host):
+    host = re.sub(r"^https?://", "", (host or "").lower()).split("/")[0].split(":")[0].strip(".")
+    parts = host.split(".")
+    if len(parts) >= 3 and len(parts[-1]) == 2 and parts[-2] in SECOND_LEVEL:
+        return ".".join(parts[-3:])
+    return ".".join(parts[-2:]) if len(parts) >= 2 else host
+
+def domain_accepts_mail(domain):
+    """False only when the domain clearly cannot receive email. Unclear results (timeouts) keep the address."""
+    domain = domain.lower().strip(".")
+    if domain in _MAIL_DOMAIN_CACHE:
+        return _MAIL_DOMAIN_CACHE[domain]
+    ok = True
+    try:
+        import dns.resolver, dns.exception
+        try:
+            answers = dns.resolver.resolve(domain, "MX", lifetime=6)
+            ok = not all(str(r.exchange).strip(".") == "" for r in answers)   # "null MX" means no mail accepted
+        except dns.resolver.NoAnswer:
+            try:
+                dns.resolver.resolve(domain, "A", lifetime=6)
+            except dns.resolver.NoAnswer:
+                ok = False
+        except (dns.resolver.NXDOMAIN, dns.resolver.NoNameservers):
+            ok = False
+        except dns.exception.DNSException:
+            ok = True
+    except ImportError:
+        import socket
+        try:
+            socket.getaddrinfo(domain, 25)
+        except socket.gaierror:
+            ok = False
+        except Exception:
+            ok = True
+    _MAIL_DOMAIN_CACHE[domain] = ok
+    return ok
+
+def email_score(email, site_domain):
+    local, _, domain = email.lower().partition("@")
+    base = local.split("+")[0]
+    score = 0
+    if site_domain and registrable_domain(domain) == site_domain:
+        score += 5
+    if base in GOOD_LOCALS:
+        score += 3
+    elif base in LOW_VALUE_LOCALS:
+        score -= 1
+    elif re.fullmatch(r"[a-z]{2,}([._-][a-z]{2,})?", base):
+        score += 2     # looks like a person's name
+    return score
+
+def pick_email(candidates, site_url=""):
+    """Best usable address from the candidates, or "" if none passes: not a placeholder or unmonitored role address,
+    on the business's own domain (or a free mail provider), and on a domain that can receive mail."""
+    site_domain = "" if (not site_url or is_social_media_url(site_url)) else registrable_domain(normalize_url(site_url))
+    usable = []
+    for email in dict.fromkeys(e.strip().lower() for e in candidates):
+        local, _, domain = email.partition("@")
+        if local.split("+")[0] in UNMONITORED_LOCALS:
+            continue
+        if site_domain and registrable_domain(domain) != site_domain and domain not in FREE_MAIL:
+            continue
+        usable.append(email)
+    for email in sorted(usable, key=lambda e: -email_score(e, site_domain)):
+        if domain_accepts_mail(email.partition("@")[2]):
+            return email
+    return ""
+
 def extract_email(base_url):
     if not base_url:
         return ""
@@ -251,9 +330,9 @@ def extract_email(base_url):
         seen.add(url)
         res = fetch_contact_page(url)
         if res is not None:
-            emails = _parse_emails(res.text)
-            if emails:
-                return emails[0]
+            email = pick_email(_parse_emails(res.text), base)
+            if email:
+                return email
     return ""
 
 def extract_whatsapp(html):
@@ -314,7 +393,7 @@ def make_row(place, area, profession):
             pass
 
     emails = _parse_emails(page_html)
-    email = emails[0] if emails else extract_email(website)
+    email = pick_email(emails, website) or extract_email(website)
     whatsapp = extract_whatsapp(page_html)
     instagram_handle = extract_instagram_handle(social_link)
 

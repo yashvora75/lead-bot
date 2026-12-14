@@ -300,10 +300,10 @@ function sendQueuedEmails() {
   }
 }
 
-// Once an hour: stop treating a lead as "sent" if they replied or the address bounced.
+// Every 10 minutes: stop treating a lead as "sent" if they replied or the address bounced.
 function checkRepliesAndBounces_(sheet, props) {
   const last = Number(props.getProperty('LAST_REPLY_CHECK') || 0);
-  if (Date.now() - last < 60 * 60 * 1000) return;
+  if (Date.now() - last < 9 * 60 * 1000) return;
   props.setProperty('LAST_REPLY_CHECK', String(Date.now()));
   const rows = sheet.getDataRange().getDisplayValues();
   const col = emailColumns_(rows[0]);
@@ -319,7 +319,8 @@ function checkRepliesAndBounces_(sheet, props) {
       const others = thread.getMessages().map(m => m.getFrom().toLowerCase()).filter(from => from.indexOf(me) < 0);
       if (!others.length) continue;
       const bounced = others.some(from => /mailer-daemon|postmaster/.test(from));
-      sheet.getRange(i + 1, col['Email Status'] + 1).setValue(bounced ? 'bounced' : 'replied');
+      sheet.getRange(i + 1, col['Email Status'] + 1, 1, 1).setValue(bounced ? 'bounced' : 'replied');
+      if (bounced) sheet.getRange(i + 1, col['Last Error'] + 1).setValue('Address not found / rejected by the mail server');
     } catch (err) { /* thread unavailable: leave as sent */ }
   }
 }
