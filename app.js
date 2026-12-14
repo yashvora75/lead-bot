@@ -47,7 +47,11 @@ function contactLinks(lead) {
   if (!box.children.length) box.append(el('span', 'sub', 'No contact method'));
   return box;
 }
+const INTERNATIONAL_CITIES = new Set(Object.entries(window.PLANNER_DATA || {}).filter(([code]) => code !== 'IN')
+  .flatMap(([, country]) => Object.keys(country.cities)).map(city => city.toLowerCase()));
 function isActiveWebsiteLead(lead) {
+  // International leads live in the local CRM only.
+  if (INTERNATIONAL_CITIES.has(cell(lead, 'City').toLowerCase())) return false;
   const emailOnly = cell(lead, 'Email') && !['Phone Number','Phone','WhatsApp','Instagram Handle','Instagram Link','Social Media Link'].some(key => cell(lead,key));
   return !emailOnly && Boolean(cell(lead, 'Business Name') && cell(lead, 'Website URL'))
     && ['BAD_SSL', 'DOMAIN_PARKED', 'HOSTING_EXPIRED', 'WEBSITE_DOWN', 'NO_HTTPS', 'NOT_MOBILE_FRIENDLY'].includes(cell(lead, 'Website Problem').trim().toUpperCase());

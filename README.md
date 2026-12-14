@@ -41,3 +41,5 @@ Built-in international presets (type the city, put `auto` in Areas, and the coun
 ## Run planner
 
 In Lead Desk, **Run cloud finder** opens a planner: pick country, city, localities, categories and problems. It shows the Google request count and a rough run time, then gives one line to paste into the `plan` box of the GitHub run form (when `plan` is filled, the other boxes are ignored). Website checks now run 8 at a time (`CHECK_WORKERS`).
+
+**International leads are private.** Leads from outside India (anything with an email or a social link) are saved only in the hidden Private Email Leads tab and shown in the local CRM; they never appear in this public CRM.

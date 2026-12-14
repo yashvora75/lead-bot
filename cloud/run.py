@@ -712,7 +712,10 @@ def identity(row):
 
 def shared_row(record, problems, international=False):
     # International leads are for email/social outreach: a phone number alone is not enough.
-    fields = ('Instagram Handle', 'Social Media Link') if international else CONTACT_FIELDS
+    # International leads never go to the public CRM; they are kept private (see private_row).
+    if international:
+        return None
+    fields = CONTACT_FIELDS
     if (record.get('Website Problem') not in problems or not record.get('Website URL')
         or not record.get('Business Name') or not any(record.get(field) for field in fields)):
         return None
@@ -721,9 +724,10 @@ def shared_row(record, problems, international=False):
 
 def private_row(record, problems, international=False):
     # India: email plus optional social links, but no phone or WhatsApp, stays out of the public CRM.
-    # International: any lead with an email goes here; a phone number is kept as a bonus.
+    # International: any lead with an email OR a social link goes here (never to the public CRM); phone is a bonus.
+    has_contact = record.get('Email') or (international and (record.get('Instagram Handle') or record.get('Social Media Link')))
     if (record.get('Website Problem') not in problems or not record.get('Website URL')
-        or not record.get('Business Name') or not record.get('Email')
+        or not record.get('Business Name') or not has_contact
         or (not international and (record.get('Phone Number') or record.get('WhatsApp')))):
         return None
     return [record.get(field,'') for field in PRIVATE_HEADERS]
