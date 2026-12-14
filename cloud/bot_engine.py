@@ -185,7 +185,17 @@ def check_website(url):
         return "UNVERIFIED", load_time, social_link, "Parking page could not be reproduced"
 
     if final_url.lower().startswith("http://"):
-        return "NO_HTTPS", load_time, social_link, "Site is served over plain http (browsers show Not secure)"
+        # Google often lists the http:// address of a site that also works on https:// (browsers go straight to
+        # https). Only flag the site when its https version genuinely does not work.
+        secure, _, secure_error = fetch_website("https://" + final_url[len("http://"):])
+        if secure is not None:
+            if clean(getattr(secure, "url", "")).lower().startswith("http://"):
+                return "NO_HTTPS", load_time, social_link, "https address redirects back to plain http"
+        else:
+            lowered = secure_error.lower()
+            if secure_error.startswith("SSL error:") or "refused" in lowered or "connection reset" in lowered:
+                return "NO_HTTPS", load_time, social_link, "Site has no working https (plain http only)"
+            return "UNVERIFIED", load_time, social_link, "Could not confirm whether https works"
 
     if is_not_mobile_friendly(res.text):
         return "NOT_MOBILE_FRIENDLY", load_time, social_link, "Page has no mobile viewport tag"
@@ -208,12 +218,25 @@ BAD_EMAIL_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif")
 
 BAD_EMAIL_DOMAINS = ("example.com", "sentry.io", "wixpress.com", "domain.com")
 
+# Website templates often ship with sample addresses such as your@email.com; they are never real contacts.
+PLACEHOLDER_LOCALS = {"your", "you", "youremail", "your-email", "your.email", "yourname", "your.name", "name", "fullname",
+                      "username", "user", "email", "mail", "test", "sample", "demo", "someone", "johndoe", "john.doe",
+                      "firstname", "lastname", "first.last", "xxx", "abc", "admin@admin"}
+PLACEHOLDER_DOMAINS = ("email.com", "yourdomain.", "yoursite.", "yourwebsite.", "yourcompany.", "mydomain.", "mysite.",
+                       "domain.", "website.com", "company.com", "test.com", "sample.", "example.", "site.com",
+                       "address.com", "yourbusiness.", "emailaddress.")
+
+def is_placeholder_email(email):
+    local, _, domain = email.lower().partition("@")
+    return local in PLACEHOLDER_LOCALS or any(domain.startswith(d) or domain == d.rstrip(".") for d in PLACEHOLDER_DOMAINS)
+
 def _parse_emails(text):
     found = EMAIL_RE.findall(text)
     return [
         e for e in found
         if not any(e.lower().endswith(s) for s in BAD_EMAIL_SUFFIXES)
         and not any(d in e.lower() for d in BAD_EMAIL_DOMAINS)
+        and not is_placeholder_email(e)
     ]
 
 def extract_email(base_url):
