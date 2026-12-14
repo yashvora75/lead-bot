@@ -17,7 +17,7 @@ HEADERS = ['Business Name','Profession','City','Area','Phone Number','WhatsApp',
     'Instagram Handle','Social Media Link','Website URL','Website Problem','Google Maps URL',
     'Address','Google Place ID','Call Notes','Lead Stage','Follow-up Date & Time',
     'Deal Amount','Deal Currency','Payment Status']
-PRIVATE_HEADERS = ['Business Name','Profession','City','Area','Email','Instagram Handle',
+PRIVATE_HEADERS = ['Business Name','Profession','City','Area','Email','Phone Number','WhatsApp','Instagram Handle',
     'Social Media Link','Website URL','Website Problem','Google Maps URL','Address','Google Place ID',
     'Email Status','Sent At','Thread ID','Last Error']
 CITY_AREAS = {
@@ -320,18 +320,21 @@ def identity(row):
     return ('place',place) if place else ('business',business,website)
 
 
-def shared_row(record, problems):
+def shared_row(record, problems, international=False):
+    # International leads are for email/social outreach: a phone number alone is not enough.
+    fields = ('Instagram Handle', 'Social Media Link') if international else CONTACT_FIELDS
     if (record.get('Website Problem') not in problems or not record.get('Website URL')
-        or not record.get('Business Name') or not any(record.get(field) for field in CONTACT_FIELDS)):
+        or not record.get('Business Name') or not any(record.get(field) for field in fields)):
         return None
     return [record.get(field,'') for field in HEADERS[:13]]
 
 
-def private_row(record, problems):
-    # Email plus optional social links, but no phone or WhatsApp: stays out of the public CRM.
+def private_row(record, problems, international=False):
+    # India: email plus optional social links, but no phone or WhatsApp, stays out of the public CRM.
+    # International: any lead with an email goes here; a phone number is kept as a bonus.
     if (record.get('Website Problem') not in problems or not record.get('Website URL')
         or not record.get('Business Name') or not record.get('Email')
-        or record.get('Phone Number') or record.get('WhatsApp')):
+        or (not international and (record.get('Phone Number') or record.get('WhatsApp')))):
         return None
     return [record.get(field,'') for field in PRIVATE_HEADERS]
 
@@ -345,7 +348,7 @@ def ensure_private_tab(sheet, tab):
     return tab
 
 
-def publish(sheet, results, problems, include_email_only):
+def publish(sheet, results, problems, include_email_only, international=False):
     seen, target, private = set(), None, None
     for tab in sheet.worksheets():
         if tab.title == PRIVATE_TAB:
@@ -367,12 +370,12 @@ def publish(sheet, results, problems, include_email_only):
         if key in seen:
             continue
         if include_email_only:
-            row = private_row(record, problems)
+            row = private_row(record, problems, international)
             if row:
                 hidden.append(row)
                 seen.add(key)
                 continue
-        row = shared_row(record, problems)
+        row = shared_row(record, problems, international)
         if row:
             shared.append(row)
             seen.add(key)
@@ -383,7 +386,7 @@ def publish(sheet, results, problems, include_email_only):
         target.append_rows(shared, value_input_option='RAW', table_range='A1:S')
     if hidden:
         private = ensure_private_tab(sheet, private)
-        private.append_rows(hidden, value_input_option='RAW', table_range='A1:P')
+        private.append_rows(hidden, value_input_option='RAW', table_range='A1:R')
     return len(shared), len(hidden)
 
 
@@ -445,6 +448,10 @@ def main():
     config = {'city':os.environ.get('SEARCH_CITY','').strip(),
               'region':os.environ.get('SEARCH_REGION','').strip().upper(),
               'max_results':int(os.environ.get('SEARCH_SIZE','20')), 'pages':pages, 'problems':sorted(problems)}
+    international = config['region'] != 'IN'
+    if international:
+        include_email_only = True  # International outreach is by email and social, so always look for email.
+        print('International run: keeping leads with an email or a social link; phone numbers are kept when found.')
     categories = list(dict.fromkeys(ticked(CATEGORY_FLAGS) + split_list('SEARCH_CATEGORIES')))
     areas = split_list('SEARCH_AREAS') or [config['city']]
     if os.environ.get('SEARCH_AREAS', '').strip().lower() == 'auto':
@@ -495,13 +502,13 @@ def main():
                     for record in finder.search(category, area):
                         batch.append(record)
                 except MonthlyLimitReached:
-                    shared, hidden = publish(sheet, batch, problems, include_email_only)
+                    shared, hidden = publish(sheet, batch, problems, include_email_only, international)
                     saved_shared += shared; saved_private += hidden
                     print(f'Google monthly free limit of {FREE_MONTHLY_LIMIT} reached. Stopped midway after {state["count"]} requests; '
                           f'{saved_shared} shared and {saved_private} private email leads saved this run.')
                     return
                 # Publish per search so completed work survives a later failure.
-                shared, hidden = publish(sheet, batch, problems, include_email_only)
+                shared, hidden = publish(sheet, batch, problems, include_email_only, international)
                 saved_shared += shared; saved_private += hidden
                 print(f'Search {state["count"]}: {shared} shared leads, {hidden} private email leads saved.')
         print(f'Finished {state["count"]} requests: {saved_shared} shared and {saved_private} private email leads saved.')
