@@ -278,6 +278,8 @@ function sendQueuedEmails() {
       const startHour = leadTz ? INTL_START_HOUR : SEND_START_HOUR;
       const endHour = leadTz ? INTL_END_HOUR : SEND_END_HOUR;
       if (leadHour < startHour || leadHour >= endHour) continue;
+      // International leads are not emailed on their local Saturday or Sunday.
+      if (leadTz && Number(Utilities.formatDate(now, leadTz, 'u')) >= 6) continue;
       const rowNumber = i + 1;
       const statusRange = sheet.getRange(rowNumber, col['Email Status'] + 1, 1, 4);
       try {
