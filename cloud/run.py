@@ -304,8 +304,387 @@ CITY_AREAS = {
   "Gandhi Maidan",
   "Danapur",
   "Kurji"
+ ],
+ "New York": [
+  "Manhattan",
+  "Brooklyn",
+  "Queens",
+  "Bronx",
+  "Staten Island",
+  "Harlem",
+  "Midtown",
+  "Upper East Side",
+  "Upper West Side",
+  "Lower Manhattan",
+  "Long Island City",
+  "Astoria"
+ ],
+ "Los Angeles": [
+  "Downtown LA",
+  "Hollywood",
+  "Santa Monica",
+  "Beverly Hills",
+  "Venice",
+  "Pasadena",
+  "Burbank",
+  "Glendale",
+  "Long Beach",
+  "Westwood",
+  "Culver City",
+  "Sherman Oaks"
+ ],
+ "Chicago": [
+  "The Loop",
+  "Lincoln Park",
+  "Wicker Park",
+  "River North",
+  "Lakeview",
+  "Hyde Park",
+  "Logan Square",
+  "Gold Coast",
+  "Evanston",
+  "Oak Park"
+ ],
+ "Houston": [
+  "Downtown",
+  "Midtown",
+  "Montrose",
+  "The Heights",
+  "Galleria",
+  "Rice Village",
+  "Katy",
+  "Sugar Land",
+  "The Woodlands",
+  "Pearland"
+ ],
+ "Phoenix": [
+  "Downtown Phoenix",
+  "Scottsdale",
+  "Tempe",
+  "Mesa",
+  "Chandler",
+  "Glendale",
+  "Gilbert",
+  "Peoria",
+  "Camelback East"
+ ],
+ "Philadelphia": [
+  "Center City",
+  "South Philadelphia",
+  "Northern Liberties",
+  "Fishtown",
+  "University City",
+  "Manayunk",
+  "Old City",
+  "Chestnut Hill",
+  "Germantown"
+ ],
+ "San Antonio": [
+  "Downtown",
+  "Alamo Heights",
+  "Stone Oak",
+  "The Pearl",
+  "Southtown",
+  "Medical Center",
+  "Westover Hills",
+  "Helotes"
+ ],
+ "San Diego": [
+  "Downtown",
+  "La Jolla",
+  "Pacific Beach",
+  "Hillcrest",
+  "North Park",
+  "Mission Valley",
+  "Chula Vista",
+  "Carlsbad",
+  "Encinitas"
+ ],
+ "Dallas": [
+  "Downtown",
+  "Uptown",
+  "Deep Ellum",
+  "Oak Lawn",
+  "Plano",
+  "Irving",
+  "Frisco",
+  "Richardson",
+  "Addison",
+  "Highland Park"
+ ],
+ "San Jose": [
+  "Downtown",
+  "Willow Glen",
+  "Santana Row",
+  "Almaden Valley",
+  "Evergreen",
+  "Cupertino",
+  "Santa Clara",
+  "Sunnyvale",
+  "Milpitas"
+ ],
+ "Austin": [
+  "Downtown",
+  "South Congress",
+  "East Austin",
+  "Zilker",
+  "Round Rock",
+  "Cedar Park",
+  "Westlake",
+  "The Domain",
+  "Mueller"
+ ],
+ "San Francisco": [
+  "Financial District",
+  "Mission District",
+  "SoMa",
+  "Marina District",
+  "Nob Hill",
+  "Castro",
+  "Richmond District",
+  "Sunset District",
+  "Oakland"
+ ],
+ "Seattle": [
+  "Downtown",
+  "Capitol Hill",
+  "Ballard",
+  "Fremont",
+  "Queen Anne",
+  "Bellevue",
+  "Kirkland",
+  "Redmond",
+  "University District"
+ ],
+ "Denver": [
+  "LoDo",
+  "Cherry Creek",
+  "Capitol Hill",
+  "Highlands",
+  "Aurora",
+  "Lakewood",
+  "Littleton",
+  "Boulder",
+  "Arvada"
+ ],
+ "Boston": [
+  "Back Bay",
+  "Beacon Hill",
+  "South End",
+  "Cambridge",
+  "Somerville",
+  "Brookline",
+  "Fenway",
+  "Seaport",
+  "Newton"
+ ],
+ "Atlanta": [
+  "Midtown",
+  "Buckhead",
+  "Downtown",
+  "Decatur",
+  "Sandy Springs",
+  "Marietta",
+  "Alpharetta",
+  "Roswell",
+  "Virginia-Highland"
+ ],
+ "Miami": [
+  "Downtown Miami",
+  "Brickell",
+  "Wynwood",
+  "Coral Gables",
+  "Miami Beach",
+  "Coconut Grove",
+  "Doral",
+  "Aventura",
+  "Fort Lauderdale"
+ ],
+ "Las Vegas": [
+  "The Strip",
+  "Downtown",
+  "Summerlin",
+  "Henderson",
+  "North Las Vegas",
+  "Spring Valley",
+  "Enterprise",
+  "Paradise"
+ ],
+ "Washington DC": [
+  "Downtown DC",
+  "Georgetown",
+  "Dupont Circle",
+  "Capitol Hill",
+  "Adams Morgan",
+  "Arlington",
+  "Alexandria",
+  "Bethesda",
+  "Silver Spring"
+ ],
+ "Toronto": [
+  "Downtown Toronto",
+  "North York",
+  "Scarborough",
+  "Etobicoke",
+  "Yorkville",
+  "The Annex",
+  "Leslieville",
+  "Liberty Village",
+  "Yonge and Eglinton",
+  "East York"
+ ],
+ "Montreal": [
+  "Downtown Montreal",
+  "Plateau-Mont-Royal",
+  "Old Montreal",
+  "Outremont",
+  "Westmount",
+  "Verdun",
+  "Rosemont",
+  "Laval",
+  "Longueuil"
+ ],
+ "Vancouver": [
+  "Downtown Vancouver",
+  "Kitsilano",
+  "Gastown",
+  "Yaletown",
+  "Burnaby",
+  "Richmond",
+  "Surrey",
+  "North Vancouver",
+  "Mount Pleasant"
+ ],
+ "Calgary": [
+  "Downtown Calgary",
+  "Beltline",
+  "Kensington",
+  "Mission",
+  "Bridgeland",
+  "Marda Loop",
+  "Airdrie",
+  "Okotoks",
+  "NE Calgary"
+ ],
+ "Edmonton": [
+  "Downtown Edmonton",
+  "Whyte Avenue",
+  "Oliver",
+  "Sherwood Park",
+  "St. Albert",
+  "West Edmonton",
+  "Millwoods",
+  "Windermere"
+ ],
+ "Ottawa": [
+  "Downtown Ottawa",
+  "Byward Market",
+  "Kanata",
+  "Orleans",
+  "Nepean",
+  "Westboro",
+  "Gatineau",
+  "Barrhaven",
+  "Vanier"
+ ],
+ "Mississauga": [
+  "City Centre",
+  "Port Credit",
+  "Streetsville",
+  "Erin Mills",
+  "Meadowvale",
+  "Clarkson",
+  "Malton",
+  "Cooksville"
+ ],
+ "Brampton": [
+  "Downtown Brampton",
+  "Bramalea",
+  "Springdale",
+  "Heart Lake",
+  "Mount Pleasant",
+  "Castlemore",
+  "Sandalwood"
+ ],
+ "Winnipeg": [
+  "Downtown Winnipeg",
+  "The Exchange District",
+  "St. Boniface",
+  "Osborne Village",
+  "Transcona",
+  "St. James",
+  "Fort Garry"
+ ],
+ "Quebec City": [
+  "Old Quebec",
+  "Saint-Roch",
+  "Limoilou",
+  "Sainte-Foy",
+  "Charlesbourg",
+  "Beauport",
+  "Levis"
+ ],
+ "Hamilton": [
+  "Downtown Hamilton",
+  "Westdale",
+  "Stoney Creek",
+  "Ancaster",
+  "Dundas",
+  "Waterdown",
+  "Burlington"
+ ],
+ "Dubai": [
+  "Deira",
+  "Bur Dubai",
+  "Jumeirah",
+  "Business Bay",
+  "Dubai Marina",
+  "Downtown Dubai",
+  "Al Barsha",
+  "Jumeirah Lakes Towers",
+  "Al Quoz",
+  "Karama",
+  "Satwa",
+  "Mirdif",
+  "Dubai Silicon Oasis",
+  "International City",
+  "Jebel Ali",
+  "Al Nahda",
+  "Dubai Sports City",
+  "Motor City",
+  "Arabian Ranches",
+  "Dubai Hills"
+ ],
+ "London": [
+  "Westminster",
+  "Camden",
+  "Islington",
+  "Kensington",
+  "Chelsea",
+  "Shoreditch",
+  "Canary Wharf",
+  "Greenwich",
+  "Croydon",
+  "Hackney",
+  "Wimbledon",
+  "Brixton",
+  "Stratford",
+  "Ealing",
+  "Richmond",
+  "Harrow",
+  "Bromley",
+  "Clapham",
+  "Hammersmith",
+  "Notting Hill",
+  "Soho",
+  "Mayfair",
+  "Holborn",
+  "Lewisham",
+  "Barnet"
  ]
 }
+# Country code for cities that are outside India.
+CITY_REGION = {"New York": "US", "Los Angeles": "US", "Chicago": "US", "Houston": "US", "Phoenix": "US", "Philadelphia": "US", "San Antonio": "US", "San Diego": "US", "Dallas": "US", "San Jose": "US", "Austin": "US", "San Francisco": "US", "Seattle": "US", "Denver": "US", "Boston": "US", "Atlanta": "US", "Miami": "US", "Las Vegas": "US", "Washington DC": "US", "Toronto": "CA", "Montreal": "CA", "Vancouver": "CA", "Calgary": "CA", "Edmonton": "CA", "Ottawa": "CA", "Mississauga": "CA", "Brampton": "CA", "Winnipeg": "CA", "Quebec City": "CA", "Hamilton": "CA", "Dubai": "AE", "London": "GB"}
 
 ALLOWED_PROBLEMS = {'BAD_SSL', 'DOMAIN_PARKED', 'HOSTING_EXPIRED', 'WEBSITE_DOWN', 'NO_HTTPS', 'NOT_MOBILE_FRIENDLY'}
 CONTACT_FIELDS = ('Phone Number', 'WhatsApp', 'Instagram Handle', 'Social Media Link')
@@ -448,14 +827,19 @@ def main():
     config = {'city':os.environ.get('SEARCH_CITY','').strip(),
               'region':os.environ.get('SEARCH_REGION','').strip().upper(),
               'max_results':int(os.environ.get('SEARCH_SIZE','20')), 'pages':pages, 'problems':sorted(problems)}
-    international = config['region'] != 'IN'
-    if international:
-        include_email_only = True  # International outreach is by email and social, so always look for email.
-        print('International run: keeping leads with an email or a social link; phone numbers are kept when found.')
     categories = list(dict.fromkeys(ticked(CATEGORY_FLAGS) + split_list('SEARCH_CATEGORIES')))
     areas = split_list('SEARCH_AREAS') or [config['city']]
     if os.environ.get('SEARCH_AREAS', '').strip().lower() == 'auto':
         areas = CITY_AREAS.get(config['city'].title(), CITY_AREAS.get(config['city'])) or [config['city']]
+        known = CITY_REGION.get(config['city'].title(), CITY_REGION.get(config['city']))
+        if known and known != config['region']:
+            print(f"Using country code {known} for {config['city']} (you typed {config['region']}).")
+            config['region'] = known
+    international = config['region'] != 'IN'
+    if international:
+        include_email_only = True  # International outreach is by email and social, so always look for email.
+        print('International run: keeping leads with an email or a social link; phone numbers are kept when found.')
+
     if not config['city'] or len(config['city'])>120 or not re.fullmatch('[A-Z]{2}',config['region']):
         raise ValueError('Enter a city and two-letter country code.')
     if not 1 <= len(categories) <= 15 or any(len(p)>120 for p in categories) or not 1 <= config['max_results'] <= 20 or not 1 <= pages <= 3:
