@@ -3,106 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       plan:
-        description: 'Easiest way: paste the plan copied from Lead Desk > Run planner here. When filled, every other box below is ignored.'
-        required: false
-        default: ''
-      city:
-        description: City to search
+        description: 'Paste the plan copied from Lead Desk > Run cloud finder (the Run planner). That is the only thing needed.'
         required: true
-        default: Mumbai
-      region:
-        description: Two-letter country code
-        required: true
-        default: IN
-      areas:
-        description: Localities, comma separated (up to 30). Leave blank to search the whole city. (or type auto to use the built-in localities for the chosen city)
-        required: false
-        default: 'Andheri,Bandra,Borivali,Dadar,Powai,Lower Parel,Worli,Malad,Goregaon,Kandivali,Vile Parle,Santacruz,Chembur,Ghatkopar,Mulund,Bhandup,Kurla,Colaba,Fort,Marine Lines,Charni Road,Girgaon,Grant Road,Byculla,Matunga,Sion,Vikhroli'
-      cat_restaurants:
-        description: Category - Restaurants
-        type: boolean
-        default: true
-      cat_dentists:
-        description: Category - Dentists
-        type: boolean
-        default: true
-      cat_clinics:
-        description: Category - Clinics
-        type: boolean
-        default: true
-      cat_hospitals:
-        description: Category - Hospitals
-        type: boolean
-        default: true
-      cat_law_firms:
-        description: Category - Law firms
-        type: boolean
-        default: true
-      cat_real_estate_brokers:
-        description: Category - Real estate brokers
-        type: boolean
-        default: true
-      cat_salons:
-        description: Category - Salons
-        type: boolean
-        default: true
-      cat_gyms:
-        description: Category - Gyms
-        type: boolean
-        default: true
-      cat_cafes:
-        description: Category - Cafes
-        type: boolean
-        default: true
-      cat_interior_designers:
-        description: Category - Interior designers
-        type: boolean
-        default: true
-      extra_categories:
-        description: Other categories, comma separated (optional)
-        required: false
-        default: ''
-      prob_bad_ssl:
-        description: Problem - Bad SSL
-        type: boolean
-        default: true
-      prob_domain_parked:
-        description: Problem - Domain parked
-        type: boolean
-        default: true
-      prob_hosting_expired:
-        description: Problem - Hosting expired
-        type: boolean
-        default: true
-      prob_website_down:
-        description: Problem - Website down
-        type: boolean
-        default: true
-      prob_no_https:
-        description: Problem - No HTTPS (site shows Not secure)
-        type: boolean
-        default: true
-      prob_not_mobile_friendly:
-        description: Problem - Not mobile-friendly (no mobile viewport)
-        type: boolean
-        default: true
-      include_email_only:
-        description: Also find email-only leads (saved to the hidden private tab, local CRM only)
-        type: boolean
-        default: true
-      max_results:
-        description: Places per page (1-20)
-        required: true
-        default: '20'
-      pages:
-        description: Pages per search (1-3, up to 60 places). Each page is one billed Google request.
-        required: true
-        default: '3'
-permissions:
-  contents: read
-concurrency:
-  group: cloud-lead-finder
-  cancel-in-progress: false
+
 jobs:
   find:
     if: github.ref == 'refs/heads/main'
@@ -119,30 +22,7 @@ jobs:
       - run: python cloud/run.py
         env:
           PYTHONUNBUFFERED: '1'
-          SEARCH_CITY: ${{ inputs.city }}
-          SEARCH_REGION: ${{ inputs.region }}
-          SEARCH_CATEGORIES: ${{ inputs.extra_categories }}
-          SEARCH_PAGES: ${{ inputs.pages }}
-          CAT_RESTAURANTS: ${{ inputs.cat_restaurants }}
-          CAT_DENTISTS: ${{ inputs.cat_dentists }}
-          CAT_CLINICS: ${{ inputs.cat_clinics }}
-          CAT_HOSPITALS: ${{ inputs.cat_hospitals }}
-          CAT_LAW_FIRMS: ${{ inputs.cat_law_firms }}
-          CAT_REAL_ESTATE_BROKERS: ${{ inputs.cat_real_estate_brokers }}
-          CAT_SALONS: ${{ inputs.cat_salons }}
-          CAT_GYMS: ${{ inputs.cat_gyms }}
-          CAT_CAFES: ${{ inputs.cat_cafes }}
-          CAT_INTERIOR_DESIGNERS: ${{ inputs.cat_interior_designers }}
-          PROB_BAD_SSL: ${{ inputs.prob_bad_ssl }}
-          PROB_DOMAIN_PARKED: ${{ inputs.prob_domain_parked }}
-          PROB_HOSTING_EXPIRED: ${{ inputs.prob_hosting_expired }}
-          PROB_WEBSITE_DOWN: ${{ inputs.prob_website_down }}
-          PROB_NO_HTTPS: ${{ inputs.prob_no_https }}
-          PROB_NOT_MOBILE_FRIENDLY: ${{ inputs.prob_not_mobile_friendly }}
-          SEARCH_SIZE: ${{ inputs.max_results }}
-          SEARCH_AREAS: ${{ inputs.areas }}
           SEARCH_PLAN: ${{ inputs.plan }}
-          INCLUDE_EMAIL_ONLY: ${{ inputs.include_email_only }}
           PLACES_API_KEY: ${{ secrets.PLACES_API_KEY }}
           SHEETS_SERVICE_ACCOUNT_JSON: ${{ secrets.SHEETS_SERVICE_ACCOUNT_JSON }}
           LEADS_SHEET_ID: ${{ secrets.LEADS_SHEET_ID }}
