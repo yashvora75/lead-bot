@@ -32,7 +32,7 @@ input[type=text],input[type=search],input:not([type]),select,textarea{font-size:
 .business-link{white-space:normal;text-align:left;overflow-wrap:anywhere;font-size:15px;line-height:1.35}
 .sub{max-width:100%;white-space:normal}
 #lead-workspace td:nth-child(n+5) .sub{display:inline;margin:0}
-.links{gap:8px}.links a{padding:10px 13px;font-size:13px;border-radius:9px}
+.links{gap:8px}.links a,.links .phone-link{padding:10px 13px;font-size:13px;border-radius:9px}
 .pagination{padding:14px}.pagination .button{min-width:96px}
 dialog{width:100vw!important;max-width:100vw!important;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0}
 .dialog-head{padding:16px 16px 12px}.detail-content{padding:16px;max-height:calc(100dvh - 150px)}

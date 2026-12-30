@@ -33,6 +33,25 @@ function link(label, url) {
   const a = el('a', '', label); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a;
 }
 function phoneUrl(phone) { const cleaned = text(phone).replace(/[^+\d]/g, ''); return cleaned ? `tel:${cleaned}` : ''; }
+function waNumber(phone){let d=String(phone||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);else if(d.length===11&&d.startsWith('0'))d='91'+d.slice(1);else if(d.length===10)d='91'+d;return d}
+function waUrl(phone,business){const n=waNumber(phone);return n?`https://wa.me/${n}?text=${encodeURIComponent(`Hi, Is this ${business}?`)}`:''}
+let phoneMenu=null;
+function closePhoneMenu(){if(phoneMenu){phoneMenu.remove();phoneMenu=null}}
+function openPhoneMenu(button,phone,business){
+  const reopen=phoneMenu&&phoneMenu.dataset.owner===phone+business;closePhoneMenu();if(reopen)return;
+  const menu=el('div','phone-menu');menu.dataset.owner=phone+business;menu.setAttribute('role','menu');
+  const call=el('a','','📞 Call');call.href=phoneUrl(phone);call.setAttribute('role','menuitem');
+  menu.append(call);
+  const wa=waUrl(phone,business);
+  if(wa){const w=link('💬 WhatsApp message',wa);w.setAttribute('role','menuitem');w.title=`Opens WhatsApp with: Hi, Is this ${business}?`;menu.append(w)}
+  menu.addEventListener('click',()=>setTimeout(closePhoneMenu,50));
+  document.body.append(menu);phoneMenu=menu;
+  const r=button.getBoundingClientRect(),w=menu.offsetWidth;
+  menu.style.top=Math.min(r.bottom+6,innerHeight-menu.offsetHeight-8)+'px';menu.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';
+}
+document.addEventListener('click',e=>{if(phoneMenu&&!e.target.closest('.phone-menu,.phone-link'))closePhoneMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePhoneMenu()});
+window.addEventListener('scroll',closePhoneMenu,true);
 function contactLinks(lead) {
   const box = el('div', 'links');
   const phone = cell(lead, 'Phone Number') || cell(lead, 'Phone');
@@ -40,9 +59,9 @@ function contactLinks(lead) {
   const handle=cell(lead,'Instagram Handle').replace(/^@/,'');
   const social = safeUrl(cell(lead, 'Social Media Link') || cell(lead, 'Instagram Link') || (handle?`https://www.instagram.com/${handle}/`:''));
   const whatsapp=phoneUrl(cell(lead,'WhatsApp'));
-  if (phoneUrl(phone)) box.append(link('☎ ' + phone, phoneUrl(phone)));
+  if (phoneUrl(phone)) { const b = el('button', 'phone-link', '☎ ' + phone); b.type = 'button'; b.title = 'Call or send a WhatsApp message'; b.setAttribute('aria-haspopup', 'menu'); b.addEventListener('click', () => openPhoneMenu(b, phone, cell(lead, 'Business Name'))); box.append(b); }
   if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) box.append(link('✉ ' + email, `mailto:${email}`));
-  if(whatsapp)box.append(link('WhatsApp',`https://wa.me/${cell(lead,'WhatsApp').replace(/\D/g,'')}`));
+  if(whatsapp&&waNumber(cell(lead,'WhatsApp'))!==waNumber(phone))box.append(link('WhatsApp',waUrl(cell(lead,'WhatsApp'),cell(lead,'Business Name'))));
   if (social) box.append(link('Social ↗', social));
   if (!box.children.length) box.append(el('span', 'sub', 'No contact method'));
   return box;
