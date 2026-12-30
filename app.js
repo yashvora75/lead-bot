@@ -150,11 +150,22 @@ function showDashboard(source) {
   $('connect').textContent = source === 'Google Sheets' ? 'Switch account' : 'Connect Google';
   updateTabs(); applyFilters({keepPage:true});
 }
+const PROF_ALIAS={'real estate developers':'real estate builders','real estate developer':'real estate builders','real estate broker':'real estate brokers','law firm':'law firms','gym':'gyms','cafe':'cafes','restaurant':'restaurants','salon':'salons','dentist':'dentists','hospital':'hospitals','clinic':'clinics','interior designer':'interior designers','architect':'architects'};
+function profKey(lead){const k=cell(lead,'Profession').trim().toLowerCase().replace(/\s+/g,' ');return PROF_ALIAS[k]||k}
+function profLabel(key){return key.replace(/\b[a-z]/g,c=>c.toUpperCase())}
+function updateProfessions() {
+  const select=$('profession-filter'),current=select.value,counts={};
+  state.leads.forEach(lead=>{const k=profKey(lead);if(k)counts[k]=(counts[k]||0)+1});
+  const keys=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]||a.localeCompare(b));
+  select.replaceChildren(new Option('All professions',''),...keys.map(k=>new Option(`${profLabel(k)} (${counts[k]})`,k)));
+  select.value=counts[current]?current:'';
+}
 function updateTabs() {
   const names = [...new Set(state.leads.map(x => x._tab))].sort();
   const current = $('tab-filter').value;
   $('tab-filter').replaceChildren(new Option('All tabs', ''), ...names.map(x => new Option(x, x)));
   $('tab-filter').value = names.includes(current) ? current : '';
+  updateProfessions();
 }
 function renderStats() {
   for(const view of ['new','contacted','ongoing','closed','lost'])$('count-'+view).textContent=state.leads.filter(x=>leadView(x)===view).length.toLocaleString();
@@ -176,12 +187,13 @@ function applyFilters(options) {
   const keepPage = options && options.keepPage === true;
   if(state.view==='logs'){state.logPage=0;render();return}
   const query = $('search').value.toLowerCase().trim();
-  const tab = $('tab-filter').value, contact = $('contact-filter').value, filterStatus = $('status-filter').value;
+  const profession = $('profession-filter').value, tab = $('tab-filter').value, contact = $('contact-filter').value, filterStatus = $('status-filter').value;
   const stageFilter = $('stage-filter').value, paymentFilter = $('payment-filter').value;
   const crossView = Boolean(filterStatus || stageFilter || paymentFilter);
   state.filtered = state.leads.filter(lead => {
     if(!crossView&&leadView(lead)!==state.view)return false;
     if (tab && lead._tab !== tab) return false;
+    if (profession && profKey(lead) !== profession) return false;
     if (query && !['Business Name','City','Area','Profession','Business Type','Email','Phone Number','Instagram Handle'].some(k => cell(lead,k).toLowerCase().includes(query))) return false;
     if (contact === 'phone' && !has(cell(lead, 'Phone Number') || cell(lead, 'Phone'))) return false;
     if (contact === 'email' && !has(cell(lead, 'Email'))) return false;
@@ -601,7 +613,7 @@ $('csv-file').addEventListener('change',async event=>{
   state.logs=[];state.user=null;
   showDashboard('CSV');setNotice('CSV preview is local to this browser. Changes made in Google Sheets will appear after connecting Google.');
 });
-for(const id of ['search','tab-filter','contact-filter','status-filter','stage-filter','payment-filter'])$(id).addEventListener(id==='search'?'input':'change',applyFilters);
+for(const id of ['search','tab-filter','profession-filter','contact-filter','status-filter','stage-filter','payment-filter'])$(id).addEventListener(id==='search'?'input':'change',applyFilters);
 $('dashboard').querySelectorAll('.view-tabs button').forEach(button=>button.addEventListener('click',()=>{location.hash=button.dataset.view}));
 window.addEventListener('hashchange',()=>{const view=location.hash.slice(1);if(VIEWS.includes(view)){state.view=view;applyFilters()}});
 $('log-user-filter').addEventListener('change',()=>{state.logPage=0;renderLogs()});
