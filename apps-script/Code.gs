@@ -2,7 +2,9 @@
 // This endpoint is intentionally public. Anyone who knows the URL can read and edit leads.
 const SHEET_ID = '1xBZj0GIoIcu5jwv5SQzdOynKDdO97zPi6g2oZTrqI6w';
 const LOG_TAB = 'Activity Log';
-const EXCLUDED_TABS = ['Archive - Mixed Leads', 'Private Email Leads', LOG_TAB];
+const DELETED_TAB = 'Deleted Leads';
+const DELETED_HEADERS = ['Deleted At','Deleted By','Original Tab','Business Name','Profession','City','Area','Phone Number','WhatsApp','Instagram Handle','Social Media Link','Email','Website URL','Website Problem','Google Maps URL','Address','Google Place ID','Call Status','Call Notes','Lead Stage','Follow-up Date & Time','Deal Amount','Deal Currency','Payment Status','Amount Paid','Deal Sealed','Client Onboarded','Contacted','Last Contacted'];
+const EXCLUDED_TABS = ['Archive - Mixed Leads', 'Private Email Leads', DELETED_TAB, LOG_TAB];
 const EDIT_FIELDS = ['Call Notes','Call Status','Follow-up Date & Time','Lead Stage','Deal Sealed','Client Onboarded','Deal Amount','Deal Currency','Payment Status','Amount Paid','Deal Sealed Date'];
 const LOG_HEADERS = ['Timestamp','User Email','User ID','Action','Business Name','Lead Tab','Google Place ID','Changed Fields','Before','After'];
 
@@ -54,6 +56,24 @@ function saveLead_(request) {
     const matches = [];
     for (let i=1;i<rows.length;i++) if (placeId ? rows[i][idIndex] === placeId : rows[i][nameIndex] === business && rows[i][headers.indexOf('Phone Number')] === String(request.phone || '') && rows[i][headers.indexOf('Address')] === String(request.address || '')) matches.push(i);
     if (matches.length !== 1) throw new Error('Lead moved or is duplicated. Refresh and try again.');
+    if (request.action === 'delete') {
+      // "Delete" removes the lead from the CRM but keeps a full copy on the Deleted Leads tab of the Sheet.
+      const source = rows[matches[0]];
+      const pick = name => { const i = headers.indexOf(name); return i >= 0 ? source[i] : ''; };
+      let deletedSheet = ss.getSheetByName(DELETED_TAB);
+      if (!deletedSheet) {
+        deletedSheet = ss.insertSheet(DELETED_TAB);
+        deletedSheet.getRange(1, 1, 1, DELETED_HEADERS.length).setValues([DELETED_HEADERS]).setFontWeight('bold');
+        deletedSheet.setFrozenRows(1);
+      }
+      const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
+      const copy = DELETED_HEADERS.map(name => name === 'Deleted At' ? stamp : name === 'Deleted By' ? actor : name === 'Original Tab' ? tabName : pick(name));
+      deletedSheet.getRange(deletedSheet.getLastRow() + 1, 1, 1, DELETED_HEADERS.length).setNumberFormat('@').setValues([copy]);
+      sheet.deleteRow(matches[0] + 1);
+      logSheet.appendRow([new Date().toISOString(), actor, '', 'Deleted lead', business, tabName, placeId, '', '', '']);
+      SpreadsheetApp.flush();
+      return {ok: true, deleted: true};
+    }
     const rowIndex = matches[0], changes = request.changes || {};
     const names = Object.keys(changes);
     if (!names.length || names.some(name => !EDIT_FIELDS.includes(name))) throw new Error('Invalid edit fields');

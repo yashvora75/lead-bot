@@ -196,7 +196,9 @@ function render() {
     const contact = el('td'); contact.append(contactLinks(lead));
     const call = el('td'); call.append(el('span',isSealed(lead)?'pill good':'pill',stage(lead)));
     const priority = el('td'); priority.append(el('span',isFollowupDue(lead)?'pill warm':'sub',cell(lead,'Follow-up Date & Time')||cell(lead,'Follow-up Date')||'—'));
-    const pay = el('td'); pay.append(el('span',payment(lead)==='Full Paid'?'pill good':'pill',payment(lead)));
+    const pay = el('td'); const payBox=el('div','pay-cell'); payBox.append(el('span',payment(lead)==='Full Paid'?'pill good':'pill',payment(lead)));
+    if(PUBLIC_API_URL){const del=el('button','row-delete','Delete');del.type='button';del.title='Remove from the CRM (a copy stays on the Deleted Leads tab of the Sheet)';del.addEventListener('click',()=>deleteLead(lead,del));payBox.append(del)}
+    pay.append(payBox);
     tr.append(name,website,issue,contact,call,priority,pay); return tr;
   });
   $('lead-rows').replaceChildren(...rows);
@@ -402,9 +404,10 @@ function publicWrite(payload) {
           const data=await publicRead();
           if(done)return;
           if(!data?.ok)throw new Error(data?.error||'The Sheet did not respond');
-          const headers=(data.logs?.[0]||[]).map(text),afterIndex=headers.indexOf('After'),nameIndex=headers.indexOf('Business Name'),actorIndex=headers.indexOf('User Email');
+          const headers=(data.logs?.[0]||[]).map(text),actionIndex=headers.indexOf('Action'),afterIndex=headers.indexOf('After'),nameIndex=headers.indexOf('Business Name'),actorIndex=headers.indexOf('User Email');
           const match=(data.logs||[]).slice(priorLogCount+1).some(row=>{
             if(row[nameIndex]!==payload.business||row[actorIndex]!==payload.actor)return false;
+            if(payload.action==='delete')return row[actionIndex]==='Deleted lead';
             try {const after=JSON.parse(row[afterIndex]);return Object.entries(payload.changes).every(([name,value])=>after[name]===String(value))} catch{return false}
           });
           if(match){done=true;finish(null,{ok:true});return}
@@ -426,6 +429,20 @@ async function saveLeadPublic(lead,changes) {
   if(result.after?.['Last Contacted'])lead['Last Contacted']=result.after['Last Contacted'];
   $('details').close();setNotice(`Saved ${cell(lead,'Business Name')} to Google Sheets.`);applyFilters();
   loadPublic(true);
+}
+async function deleteLead(lead,button) {
+  const actor=$('caller').value;
+  if(!lead||!PUBLIC_API_URL)return;
+  if(!actor){setNotice('Choose your name at the top before deleting a lead.');return}
+  const name=cell(lead,'Business Name');
+  if(!confirm(`Delete "${name}" from the CRM?\n\nA copy stays in your Google Sheet on the "Deleted Leads" tab.`))return;
+  button.disabled=true;button.textContent='Deleting…';setNotice(`Deleting ${name}…`);
+  try{
+    await publicWrite({action:'delete',actor,tab:lead._tab,placeId:cell(lead,'Google Place ID'),business:name,phone:cell(lead,'Phone Number'),address:cell(lead,'Address')});
+    state.leads=state.leads.filter(x=>x!==lead);
+    setNotice(`Deleted ${name}. A copy is kept on the "Deleted Leads" tab of the Google Sheet.`);
+    updateTabs();applyFilters();loadPublic(true);
+  }catch(error){setNotice(error.message);button.disabled=false;button.textContent='Delete'}
 }
 async function saveLead() {
   const lead=state.activeLead, form=$('lead-form'), button=$('save-lead');
