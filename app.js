@@ -148,11 +148,13 @@ function showDashboard(source) {
   $('refresh').hidden = source !== 'Google Sheets';
   $('connect').hidden=Boolean(PUBLIC_API_URL);
   $('connect').textContent = source === 'Google Sheets' ? 'Switch account' : 'Connect Google';
-  updateTabs(); applyFilters();
+  updateTabs(); applyFilters({keepPage:true});
 }
 function updateTabs() {
   const names = [...new Set(state.leads.map(x => x._tab))].sort();
+  const current = $('tab-filter').value;
   $('tab-filter').replaceChildren(new Option('All tabs', ''), ...names.map(x => new Option(x, x)));
+  $('tab-filter').value = names.includes(current) ? current : '';
 }
 function renderStats() {
   for(const view of ['new','contacted','ongoing','closed','lost'])$('count-'+view).textContent=state.leads.filter(x=>leadView(x)===view).length.toLocaleString();
@@ -170,7 +172,8 @@ function renderStats() {
     const node = el('div', 'stat'); node.append(el('span', '', label), el('strong', '', count.toLocaleString()), el('small', '', hint)); return node;
   }));
 }
-function applyFilters() {
+function applyFilters(options) {
+  const keepPage = options && options.keepPage === true;
   if(state.view==='logs'){state.logPage=0;render();return}
   const query = $('search').value.toLowerCase().trim();
   const tab = $('tab-filter').value, contact = $('contact-filter').value, filterStatus = $('status-filter').value;
@@ -190,7 +193,7 @@ function applyFilters() {
     if (paymentFilter && payment(lead) !== paymentFilter) return false;
     return true;
   }).sort((a,b) => proximity(a)-proximity(b) || score(a)-score(b) || cell(a,'Business Name').localeCompare(cell(b,'Business Name')));
-  state.page = 0; render();
+  state.page = keepPage ? Math.min(state.page, Math.max(0, Math.ceil(state.filtered.length / PAGE_SIZE) - 1)) : 0; render();
 }
 function render() {
   renderStats();
@@ -446,7 +449,7 @@ async function saveLeadPublic(lead,changes) {
   for(const [name,value] of changes)lead[name]=value;
   if(result.after?.Contacted)lead.Contacted=result.after.Contacted==='true'?'TRUE':'FALSE';
   if(result.after?.['Last Contacted'])lead['Last Contacted']=result.after['Last Contacted'];
-  $('details').close();setNotice(`Saved ${cell(lead,'Business Name')} to Google Sheets.`);applyFilters();
+  $('details').close();setNotice(`Saved ${cell(lead,'Business Name')} to Google Sheets.`);applyFilters({keepPage:true});
   loadPublic(true);
 }
 async function deleteLead(lead,button) {
@@ -460,7 +463,7 @@ async function deleteLead(lead,button) {
     await publicWrite({action:'delete',actor,tab:lead._tab,placeId:cell(lead,'Google Place ID'),business:name,phone:cell(lead,'Phone Number'),address:cell(lead,'Address')});
     state.leads=state.leads.filter(x=>x!==lead);
     setNotice(`Deleted ${name}. A copy is kept on the "Deleted Leads" tab of the Google Sheet.`);
-    updateTabs();applyFilters();loadPublic(true);
+    updateTabs();applyFilters({keepPage:true});loadPublic(true);
   }catch(error){setNotice(error.message);button.disabled=false;button.textContent='Delete'}
 }
 async function saveLead() {
