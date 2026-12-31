@@ -154,11 +154,16 @@ const PROF_ALIAS={'real estate developers':'real estate builders','real estate d
 function profKey(lead){const k=cell(lead,'Profession').trim().toLowerCase().replace(/\s+/g,' ');return PROF_ALIAS[k]||k}
 function profLabel(key){return key.replace(/\b[a-z]/g,c=>c.toUpperCase())}
 function updateProfessions() {
-  const select=$('profession-filter'),current=select.value,counts={};
-  state.leads.forEach(lead=>{const k=profKey(lead);if(k)counts[k]=(counts[k]||0)+1});
+  // Counts follow the tab you are on (New, Contacted, ...) so the numbers match the rows shown.
+  const select=$('profession-filter'),current=select.value,counts={},crossView=Boolean($('status-filter').value||$('stage-filter').value||$('payment-filter').value);
+  state.leads.forEach(lead=>{if(!crossView&&leadView(lead)!==state.view)return;const k=profKey(lead);if(k)counts[k]=(counts[k]||0)+1});
+  if(current&&!(current in counts))counts[current]=0;
   const keys=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]||a.localeCompare(b));
   select.replaceChildren(new Option('All professions',''),...keys.map(k=>new Option(`${profLabel(k)} (${counts[k]})`,k)));
-  select.value=counts[current]?current:'';
+  select.value=current;
+  const total=keys.reduce((sum,k)=>sum+counts[k],0),box=$('profession-pills');
+  const pill=(value,label,n)=>{const b=el('button','prof-pill'+(current===value?' active':''),'');b.type='button';b.append(label+' ',el('b','',String(n)));b.addEventListener('click',()=>{select.value=value;applyFilters()});return b};
+  box.replaceChildren(pill('','All',total),...keys.map(k=>pill(k,profLabel(k),counts[k])));
 }
 function updateTabs() {
   const names = [...new Set(state.leads.map(x => x._tab))].sort();
@@ -212,6 +217,7 @@ function render() {
   $('lead-workspace').hidden=state.view==='logs';
   $('log-view').hidden=state.view!=='logs';
   if(state.view==='logs'){renderLogs();return}
+  updateProfessions();
   const crossView = Boolean($('status-filter').value || $('stage-filter').value || $('payment-filter').value);
   $('view-title').firstChild.textContent=crossView?'Filtered leads (all tabs) ':{new:'New leads ',contacted:'Contacted leads ',ongoing:'Deals ongoing ',closed:'Clients closed ',lost:'Not interested '}[state.view];
   $('loaded-count').textContent=`${state.leads.length.toLocaleString()} total leads loaded from ${Object.keys(state.headersByTab).length||1} Sheet tab(s).`;

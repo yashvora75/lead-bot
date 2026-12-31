@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#102a38">
   <title>Lead Desk</title>
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="deal.css?v=7">
+  <link rel="stylesheet" href="deal.css?v=8">
   <link rel="stylesheet" href="planner.css?v=1">
   <link rel="stylesheet" href="mobile.css?v=2">
   <style>[hidden]{display:none!important}</style>
   <script src="public-config.js"></script>
   <script src="planner-data.js?v=1"></script>
-  <script src="app.js?v=20" defer></script>
+  <script src="app.js?v=21" defer></script>
   <script src="planner.js?v=1" defer></script>
 </head>
 <body>
@@ -33,6 +33,7 @@
       <div id="lead-workspace" class="workspace card">
         <div class="workspace-head"><div><p class="eyebrow">LEAD QUEUE · NEAREST TO KANDIVALI FIRST</p><h2 id="view-title">New leads <span id="result-count"></span></h2><p id="loaded-count" class="helper"></p></div><div class="tools"><input id="search" type="search" placeholder="Search business, city, email…" aria-label="Search leads"><select id="tab-filter" aria-label="Sheet tab"><option value="">All tabs</option></select><select id="profession-filter" aria-label="Profession"><option value="">All professions</option></select><select id="contact-filter" aria-label="Contact method"><option value="">Any contact</option><option value="phone">Has phone</option><option value="email">Has email</option><option value="social">Has social</option></select><select id="status-filter" aria-label="Call status"><option value="">Any status</option><option value="pending">Not contacted</option><option value="followup">Follow-up due</option><option value="contacted">Contacted</option></select><select id="stage-filter" aria-label="Lead stage"><option value="">Any stage</option><option>New</option><option>Contacted</option><option>Interested</option><option>Proposal Sent</option><option>Negotiating</option><option>Deal Sealed</option><option>Client Onboarded</option><option>Lost</option></select><select id="payment-filter" aria-label="Payment status"><option value="">Any payment</option><option>Unpaid</option><option>Half Paid</option><option>Full Paid</option></select></div></div>
         <div id="notice" class="notice" hidden></div>
+        <div id="profession-pills" class="prof-pills" aria-label="Filter by profession"></div>
         <div class="table-wrap"><table><thead><tr><th>Business</th><th>Website link</th><th>Opportunity</th><th>Contact</th><th>Lead stage</th><th>Follow-up</th><th>Payment</th></tr></thead><tbody id="lead-rows"></tbody></table></div>
         <div id="empty" class="empty" hidden>No leads match these filters.</div>
         <div class="pagination"><span id="page-info"></span><div><button id="prev" class="button subtle">Previous</button><button id="next" class="button subtle">Next</button></div></div>
