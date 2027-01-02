@@ -9,10 +9,12 @@
   <link rel="stylesheet" href="deal.css?v=8">
   <link rel="stylesheet" href="planner.css?v=1">
   <link rel="stylesheet" href="mobile.css?v=2">
+  <link rel="stylesheet" href="filters.css?v=1">
   <style>[hidden]{display:none!important}</style>
   <script src="public-config.js"></script>
   <script src="planner-data.js?v=3"></script>
-  <script src="app.js?v=24" defer></script>
+  <script src="filters.js?v=1" defer></script>
+  <script src="app.js?v=25" defer></script>
   <script src="planner.js?v=3" defer></script>
 </head>
 <body>
@@ -29,13 +31,23 @@
     </section>
     <section id="dashboard" hidden>
       <div class="stats" id="stats"></div>
-      <nav class="view-tabs" aria-label="Lead workflow"><button type="button" data-view="new" class="active">New <span id="count-new">0</span></button><button type="button" data-view="contacted">Contacted <span id="count-contacted">0</span></button><button type="button" data-view="ongoing">Deals ongoing <span id="count-ongoing">0</span></button><button type="button" data-view="closed">Clients closed <span id="count-closed">0</span></button><button type="button" data-view="lost">Not interested <span id="count-lost">0</span></button><button type="button" data-view="logs">Activity logs <span id="count-logs">0</span></button></nav>
+      <nav class="view-tabs" aria-label="Lead workflow"><button type="button" data-view="new" class="active">New <span id="count-new">0</span></button><button type="button" data-view="nosite">No website <span id="count-nosite">0</span></button><button type="button" data-view="contacted">Contacted <span id="count-contacted">0</span></button><button type="button" data-view="ongoing">Deals ongoing <span id="count-ongoing">0</span></button><button type="button" data-view="closed">Clients closed <span id="count-closed">0</span></button><button type="button" data-view="lost">Not interested <span id="count-lost">0</span></button><button type="button" data-view="logs">Activity logs <span id="count-logs">0</span></button></nav>
       <div id="lead-workspace" class="workspace card">
-        <div class="workspace-head"><div><p class="eyebrow">LEAD QUEUE · NEAREST TO KANDIVALI FIRST</p><h2 id="view-title">New leads <span id="result-count"></span></h2><p id="loaded-count" class="helper"></p></div><div class="tools"><input id="search" type="search" placeholder="Search business, city, email…" aria-label="Search leads"><select id="tab-filter" aria-label="Sheet tab"><option value="">All tabs</option></select><select id="profession-filter" aria-label="Profession"><option value="">All professions</option></select><select id="state-filter" aria-label="State"><option value="">All states</option></select><select id="city-filter" aria-label="City"><option value="">All cities</option></select><select id="issue-filter" aria-label="Website situation"><option value="">Any website situation</option><option value="broken">Broken website</option><option value="nosite">No website</option><option value="social">Social page only</option></select><select id="contact-filter" aria-label="Contact method"><option value="">Any contact</option><option value="phone">Has phone</option><option value="email">Has email</option><option value="social">Has social</option></select><select id="status-filter" aria-label="Call status"><option value="">Any status</option><option value="pending">Not contacted</option><option value="followup">Follow-up due</option><option value="contacted">Contacted</option></select><select id="stage-filter" aria-label="Lead stage"><option value="">Any stage</option><option>New</option><option>Contacted</option><option>Interested</option><option>Proposal Sent</option><option>Negotiating</option><option>Deal Sealed</option><option>Client Onboarded</option><option>Lost</option></select><select id="payment-filter" aria-label="Payment status"><option value="">Any payment</option><option>Unpaid</option><option>Half Paid</option><option>Full Paid</option></select></div></div>
+        <div class="workspace-head"><div><p class="eyebrow" id="queue-order">LEAD QUEUE</p><h2 id="view-title">New leads <span id="result-count"></span></h2><p id="loaded-count" class="helper"></p></div></div>
+        <div class="finder">
+          <div class="search-row">
+            <div class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Search name, place, phone or issue" aria-label="Search leads" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-suggest"><button id="search-clear" type="button" aria-label="Clear search" hidden>×</button><kbd title="Press / to search">/</kbd><div id="search-suggest" class="search-suggest" role="listbox" aria-label="Search suggestions" hidden></div></div>
+            <label class="sort-wrap"><span>Sort</span><select id="sort-by" aria-label="Sort leads"></select></label>
+            <label class="scope" title="Look in New, Contacted, Ongoing, Closed and Not interested together"><input id="scope-all" type="checkbox" role="switch">All stages</label>
+          </div>
+          <div id="search-note" class="search-note" aria-live="polite" hidden></div>
+          <div id="facet-bar" class="facet-bar" role="group" aria-label="Filters"></div>
+          <div id="active-chips" class="chips" aria-label="Active filters" hidden></div>
+        </div>
         <div id="notice" class="notice" hidden></div>
         <div id="profession-pills" class="prof-pills" aria-label="Filter by profession"></div>
         <div class="table-wrap"><table><thead><tr><th>Business</th><th>Website link</th><th>Opportunity</th><th>Contact</th><th>Lead stage</th><th>Follow-up</th><th>Payment</th></tr></thead><tbody id="lead-rows"></tbody></table></div>
-        <div id="empty" class="empty" hidden>No leads match these filters.</div>
+        <div id="empty" class="empty" hidden>No leads match these filters.<button id="empty-clear" type="button" class="text-link">Clear all filters</button></div>
         <div class="pagination"><span id="page-info"></span><div><button id="prev" class="button subtle">Previous</button><button id="next" class="button subtle">Next</button></div></div>
       </div>
       <div id="log-view" class="workspace card" hidden><div class="workspace-head"><div><p class="eyebrow">TEAM ACTIVITY</p><h2>CRM change log</h2><p class="helper">Caller names are selected by each person and are not verified identities.</p><p id="log-user-counts" class="helper"></p></div><div class="tools"><select id="log-user-filter" aria-label="Filter log by user"><option value="">Both users</option><option value="Yash">Yash</option><option value="Priyamvada">Priyamvada</option></select><input id="log-search" type="search" placeholder="Search business or field…" aria-label="Search activity log"></div></div><div class="table-wrap"><table class="log-table"><thead><tr><th>When</th><th>User</th><th>Business</th><th>Sheet tab</th><th>Changed fields</th><th></th></tr></thead><tbody id="log-rows"></tbody></table></div><div id="log-empty" class="empty" hidden>No CRM changes recorded for this filter yet.</div><div class="pagination"><span id="log-page-info"></span><div><button id="log-prev" class="button subtle" type="button">Previous</button><button id="log-next" class="button subtle" type="button">Next</button></div></div></div>

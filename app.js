@@ -6,7 +6,7 @@ const LOG_TAB = 'Activity Log';
 const LOG_HEADERS = ['Timestamp','User Email','User ID','Action','Business Name','Lead Tab','Google Place ID','Changed Fields','Before','After'];
 const PAGE_SIZE = 30;
 const $ = id => document.getElementById(id);
-const VIEWS=['new','contacted','ongoing','closed','lost','logs'];
+const VIEWS=['new','nosite','contacted','ongoing','closed','lost','logs'];
 const initialView=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'new';
 const state = { leads: [], filtered: [], page: 0, token: '', tokenClient: null, source: '', activeLead: null, headersByTab: {}, view: initialView, user: null, logs: [], logSheetId: null, logPage: 0 };
 const EDIT_FIELDS = ['Call Notes','Call Status','Follow-up Date & Time','Lead Stage','Deal Sealed','Client Onboarded','Deal Amount','Deal Currency','Payment Status','Amount Paid','Deal Sealed Date'];
@@ -80,7 +80,6 @@ function isActiveWebsiteLead(lead) {
     && ['BAD_SSL', 'DOMAIN_PARKED', 'HOSTING_EXPIRED', 'WEBSITE_DOWN', 'NO_HTTPS', 'NOT_MOBILE_FRIENDLY'].includes(problem);
 }
 const NO_SITE_PROBLEMS = ['NO_WEBSITE', 'SOCIAL_MEDIA_AS_WEBSITE'];
-function issueGroup(lead) { const p = cell(lead, 'Website Problem').trim().toUpperCase(); return p === 'NO_WEBSITE' ? 'nosite' : p === 'SOCIAL_MEDIA_AS_WEBSITE' ? 'social' : 'broken'; }
 function opportunity(lead) {
   const problem = cell(lead, 'Website Problem');
   if (problem === 'NO_WEBSITE') return 'No website';
@@ -106,7 +105,7 @@ function coldCallScript(lead) {
   return `Hi, is the person who manages the website for ${business} available? This is Yash from PAP Web Solutions.\n\n${url} was flagged for ${observation}. Have you or your customers seen that? If it opens normally, I’ll check it again.\n\nIf the issue is confirmed, I can ${fix}. Would you like me to send you a short summary of what I find?`;
 }
 function status(lead) { return cell(lead, 'Call Status') || (cell(lead, 'Contacted').toLowerCase() === 'yes' ? 'Contacted' : 'Not contacted'); }
-function isContacted(lead) { const s = status(lead).toLowerCase(); return ['true','yes'].includes(cell(lead,'Contacted').toLowerCase()) || !['not contacted','not called','new','pending'].includes(s); }
+function isContacted(lead) { const s = status(lead).toLowerCase(); return stage(lead) !== 'New' || ['true','yes'].includes(cell(lead,'Contacted').toLowerCase()) || !['not contacted','not called','new','pending'].includes(s); }
 function isFollowupDue(lead) {
   const date = cell(lead, 'Follow-up Date & Time') || cell(lead, 'Follow-up Date');
   if (!date) return false;
@@ -132,7 +131,8 @@ function leadView(lead) {
   if(isLost(lead))return 'lost';
   if(['Interested','Proposal Sent','Negotiating'].includes(stage(lead)))return 'ongoing';
   if(isContacted(lead)||stage(lead)!=='New')return 'contacted';
-  return 'new';
+  // Businesses with no site of their own are a different pitch, so they wait in their own tab until contacted.
+  return NO_SITE_PROBLEMS.includes(cell(lead,'Website Problem').trim().toUpperCase())?'nosite':'new';
 }
 const NEAR_KANDIVALI=['Kandivali','Borivali','Malad','Goregaon','Mira Road','Bhayandar','Andheri','Vile Parle','Santacruz','Powai','Bandra','Ghatkopar','Mulund','Bhandup','Vikhroli','Thane','Kurla','Dadar','Matunga','Sion','Lower Parel','Worli','Byculla','Grant Road','Charni Road','Girgaon','Marine Lines','Fort','Colaba','Navi Mumbai','Vashi','Nerul','Kharghar','Panvel'];
 function proximity(lead) {
@@ -159,53 +159,20 @@ function showDashboard(source) {
   $('refresh').hidden = source !== 'Google Sheets';
   $('connect').hidden=Boolean(PUBLIC_API_URL);
   $('connect').textContent = source === 'Google Sheets' ? 'Switch account' : 'Connect Google';
-  updateTabs(); applyFilters({keepPage:true});
+  applyFilters({keepPage:true});
 }
 const PROF_ALIAS={'real estate developers':'real estate builders','real estate developer':'real estate builders','real estate broker':'real estate brokers','law firm':'law firms','gym':'gyms','cafe':'cafes','restaurant':'restaurants','salon':'salons','dentist':'dentists','hospital':'hospitals','clinic':'clinics','interior designer':'interior designers','architect':'architects','pharmacy':'pharmacies','medical store':'pharmacies','medical stores':'pharmacies','nursing home':'nursing homes','maternity home':'maternity homes','pathology lab':'pathology labs','diagnostic centre':'diagnostic centres','diagnostic center':'diagnostic centres','diagnostic centers':'diagnostic centres'};
 const CITY_STATE = (() => { const m = {}; Object.values(window.PLANNER_DATA || {}).forEach(c => Object.entries(c.cities || {}).forEach(([city, v]) => { m[city.toLowerCase()] = v.state || c.name; })); return m; })();
 function cityOf(lead){return cell(lead,'City').trim()}
 function stateOf(lead){return CITY_STATE[cityOf(lead).toLowerCase()]||''}
-function updateLocations() {
-  // State and City lists follow the current view, like professions; choosing a state narrows the city list.
-  const sSel=$('state-filter'),cSel=$('city-filter'),curS=sSel.value,curC=cSel.value;
-  const crossView=Boolean($('status-filter').value||$('stage-filter').value||$('payment-filter').value);
-  const inView=state.leads.filter(l=>crossView||leadView(l)===state.view);
-  const sc={};inView.forEach(l=>{const s=stateOf(l);if(s)sc[s]=(sc[s]||0)+1});
-  if(curS&&!(curS in sc))sc[curS]=0;
-  sSel.replaceChildren(new Option('All states',''),...Object.keys(sc).sort().map(s=>new Option(`${s} (${sc[s]})`,s)));sSel.value=curS;
-  const cc={};inView.filter(l=>!sSel.value||stateOf(l)===sSel.value).forEach(l=>{const c=cityOf(l);if(c)cc[c]=(cc[c]||0)+1});
-  if(curC&&!(curC in cc))cc[curC]=0;
-  cSel.replaceChildren(new Option('All cities',''),...Object.keys(cc).sort().map(c=>new Option(`${c} (${cc[c]})`,c)));cSel.value=curC;
-}
 function profKey(lead){const k=cell(lead,'Profession').trim().toLowerCase().replace(/\s+/g,' ');return PROF_ALIAS[k]||k}
-function profLabel(key){return key.replace(/\b[a-z]/g,c=>c.toUpperCase())}
-function updateProfessions() {
-  updateLocations();
-  // Counts follow the tab you are on (New, Contacted, ...) so the numbers match the rows shown.
-  const select=$('profession-filter'),current=select.value,counts={},crossView=Boolean($('status-filter').value||$('stage-filter').value||$('payment-filter').value);
-  state.leads.forEach(lead=>{if(!crossView&&leadView(lead)!==state.view)return;const k=profKey(lead);if(k)counts[k]=(counts[k]||0)+1});
-  if(current&&!(current in counts))counts[current]=0;
-  const keys=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]||a.localeCompare(b));
-  select.replaceChildren(new Option('All professions',''),...keys.map(k=>new Option(`${profLabel(k)} (${counts[k]})`,k)));
-  select.value=current;
-  const total=keys.reduce((sum,k)=>sum+counts[k],0),box=$('profession-pills');
-  const pill=(value,label,n)=>{const b=el('button','prof-pill'+(current===value?' active':''),'');b.type='button';b.append(label+' ',el('b','',String(n)));b.addEventListener('click',()=>{select.value=value;applyFilters()});return b};
-  box.replaceChildren(pill('','All',total),...keys.map(k=>pill(k,profLabel(k),counts[k])));
-}
-function updateTabs() {
-  const names = [...new Set(state.leads.map(x => x._tab))].sort();
-  const current = $('tab-filter').value;
-  $('tab-filter').replaceChildren(new Option('All tabs', ''), ...names.map(x => new Option(x, x)));
-  $('tab-filter').value = names.includes(current) ? current : '';
-  updateProfessions();
-}
 function renderStats() {
-  for(const view of ['new','contacted','ongoing','closed','lost'])$('count-'+view).textContent=state.leads.filter(x=>leadView(x)===view).length.toLocaleString();
+  for(const view of ['new','nosite','contacted','ongoing','closed','lost'])$('count-'+view).textContent=(state.view!=='logs'&&Filters.isActive()?Filters.hits()[view]||0:state.leads.filter(x=>leadView(x)===view).length).toLocaleString();
   $('count-logs').textContent=state.logs.length.toLocaleString();
   for(const button of document.querySelectorAll('.view-tabs button'))button.classList.toggle('active',button.dataset.view===state.view);
   const items = [
     ['Total leads', state.leads.length, 'Across all active tabs'],
-    ['To contact', state.leads.filter(x => !isContacted(x)).length, 'No call outcome recorded'],
+    ['To contact', state.leads.filter(x => !isContacted(x)).length, 'Not contacted yet'],
     ['Follow-ups due', state.leads.filter(isFollowupDue).length, 'Today or earlier'],
     ['With phone', state.leads.filter(x => has(cell(x, 'Phone Number') || cell(x, 'Phone'))).length, 'Ready to call'],
     ['Deals sealed', state.leads.filter(isSealed).length, 'Marked as won'],
@@ -217,30 +184,8 @@ function renderStats() {
 }
 function applyFilters(options) {
   const keepPage = options && options.keepPage === true;
-  if(state.view==='logs'){state.logPage=0;render();return}
-  const query = $('search').value.toLowerCase().trim();
-  const profession = $('profession-filter').value, tab = $('tab-filter').value, contact = $('contact-filter').value, filterStatus = $('status-filter').value;
-  const stageFilter = $('stage-filter').value, paymentFilter = $('payment-filter').value;
-  const issue = $('issue-filter').value, stateFilter = $('state-filter').value, cityFilter = $('city-filter').value;
-  const crossView = Boolean(filterStatus || stageFilter || paymentFilter);
-  state.filtered = state.leads.filter(lead => {
-    if(!crossView&&leadView(lead)!==state.view)return false;
-    if (tab && lead._tab !== tab) return false;
-    if (profession && profKey(lead) !== profession) return false;
-    if (issue && issueGroup(lead) !== issue) return false;
-    if (stateFilter && stateOf(lead) !== stateFilter) return false;
-    if (cityFilter && cityOf(lead) !== cityFilter) return false;
-    if (query && !['Business Name','City','Area','Profession','Business Type','Email','Phone Number','Instagram Handle'].some(k => cell(lead,k).toLowerCase().includes(query))) return false;
-    if (contact === 'phone' && !has(cell(lead, 'Phone Number') || cell(lead, 'Phone'))) return false;
-    if (contact === 'email' && !has(cell(lead, 'Email'))) return false;
-    if (contact === 'social' && !has(cell(lead, 'Social Media Link') || cell(lead, 'Instagram Link'))) return false;
-    if (filterStatus === 'pending' && isContacted(lead)) return false;
-    if (filterStatus === 'contacted' && !isContacted(lead)) return false;
-    if (filterStatus === 'followup' && !isFollowupDue(lead)) return false;
-    if (stageFilter && stage(lead) !== stageFilter) return false;
-    if (paymentFilter && payment(lead) !== paymentFilter) return false;
-    return true;
-  }).sort((a,b) => proximity(a)-proximity(b) || score(a)-score(b) || cell(a,'Business Name').localeCompare(cell(b,'Business Name')));
+  if(state.view==='logs'){state.logPage=0;Filters.closePop();render();return}
+  state.filtered = Filters.run();
   state.page = keepPage ? Math.min(state.page, Math.max(0, Math.ceil(state.filtered.length / PAGE_SIZE) - 1)) : 0; render();
 }
 function render() {
@@ -248,9 +193,8 @@ function render() {
   $('lead-workspace').hidden=state.view==='logs';
   $('log-view').hidden=state.view!=='logs';
   if(state.view==='logs'){renderLogs();return}
-  updateProfessions();
-  const crossView = Boolean($('status-filter').value || $('stage-filter').value || $('payment-filter').value);
-  $('view-title').firstChild.textContent=crossView?'Filtered leads (all tabs) ':{new:'New leads ',contacted:'Contacted leads ',ongoing:'Deals ongoing ',closed:'Clients closed ',lost:'Not interested '}[state.view];
+  Filters.draw();
+  $('view-title').firstChild.textContent=Filters.allScope()?'All stages ':{new:'New leads ',nosite:'No website leads ',contacted:'Contacted leads ',ongoing:'Deals ongoing ',closed:'Clients closed ',lost:'Not interested '}[state.view];
   $('loaded-count').textContent=`${state.leads.length.toLocaleString()} total leads loaded from ${Object.keys(state.headersByTab).length||1} Sheet tab(s).`;
   const start = state.page * PAGE_SIZE;
   const page = state.filtered.slice(start, start + PAGE_SIZE);
@@ -261,7 +205,7 @@ function render() {
   $('next').disabled = start + PAGE_SIZE >= state.filtered.length;
   const rows = page.map(lead => {
     const tr = document.createElement('tr');
-    const name = el('td'); const nameButton=el('button','business-link',cell(lead,'Business Name') || 'Unnamed business');nameButton.type='button';nameButton.title='Open lead details and notes';nameButton.addEventListener('click',()=>showDetails(lead));name.append(nameButton,el('span','sub',[cell(lead,'Area') || cell(lead,'City'),cell(lead,'Profession') || cell(lead,'Business Type'),lead._tab].filter(Boolean).join(' · ')));
+    const name = el('td'); const nameButton=el('button','business-link');Filters.highlight(nameButton,cell(lead,'Business Name') || 'Unnamed business');nameButton.type='button';nameButton.title='Open lead details and notes';nameButton.addEventListener('click',()=>showDetails(lead));name.append(nameButton,el('span','sub',[cell(lead,'Area') || cell(lead,'City'),cell(lead,'Profession') || cell(lead,'Business Type'),lead._tab].filter(Boolean).join(' · ')));
     const website=el('td');const url=safeUrl(cell(lead,'Website URL'));if(url){const a=link(new URL(url).hostname.replace(/^www\./,'')+' ↗',url);a.className='website-link';a.title=url;website.append(a)}else website.append(el('span','sub','No website listed'));
     const issue = el('td'); issue.append(el('span','pill warm',opportunity(lead)));
     const contact = el('td'); contact.append(contactLinks(lead));
@@ -512,7 +456,7 @@ async function deleteLead(lead,button) {
     await publicWrite({action:'delete',actor,tab:lead._tab,placeId:cell(lead,'Google Place ID'),business:name,phone:cell(lead,'Phone Number'),address:cell(lead,'Address')});
     state.leads=state.leads.filter(x=>x!==lead);
     setNotice(`Deleted ${name}. A copy is kept on the "Deleted Leads" tab of the Google Sheet.`);
-    updateTabs();applyFilters({keepPage:true});loadPublic(true);
+    applyFilters({keepPage:true});loadPublic(true);
   }catch(error){setNotice(error.message);button.disabled=false;button.textContent='Delete'}
 }
 async function saveLead() {
@@ -650,8 +594,8 @@ $('csv-file').addEventListener('change',async event=>{
   state.logs=[];state.user=null;
   showDashboard('CSV');setNotice('CSV preview is local to this browser. Changes made in Google Sheets will appear after connecting Google.');
 });
-for(const id of ['search','tab-filter','profession-filter','issue-filter','state-filter','city-filter','contact-filter','status-filter','stage-filter','payment-filter'])$(id).addEventListener(id==='search'?'input':'change',applyFilters);
-$('dashboard').querySelectorAll('.view-tabs button').forEach(button=>button.addEventListener('click',()=>{location.hash=button.dataset.view}));
+Filters.init();
+$('dashboard').querySelectorAll('.view-tabs button').forEach(button=>button.addEventListener('click',()=>{Filters.onViewTab();if(location.hash.slice(1)===button.dataset.view||state.view===button.dataset.view)applyFilters();location.hash=button.dataset.view}));
 window.addEventListener('hashchange',()=>{const view=location.hash.slice(1);if(VIEWS.includes(view)){state.view=view;applyFilters()}});
 $('log-user-filter').addEventListener('change',()=>{state.logPage=0;renderLogs()});
 $('log-search').addEventListener('input',()=>{state.logPage=0;renderLogs()});
