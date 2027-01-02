@@ -162,9 +162,25 @@ function showDashboard(source) {
   updateTabs(); applyFilters({keepPage:true});
 }
 const PROF_ALIAS={'real estate developers':'real estate builders','real estate developer':'real estate builders','real estate broker':'real estate brokers','law firm':'law firms','gym':'gyms','cafe':'cafes','restaurant':'restaurants','salon':'salons','dentist':'dentists','hospital':'hospitals','clinic':'clinics','interior designer':'interior designers','architect':'architects','pharmacy':'pharmacies','medical store':'pharmacies','medical stores':'pharmacies','nursing home':'nursing homes','maternity home':'maternity homes','pathology lab':'pathology labs','diagnostic centre':'diagnostic centres','diagnostic center':'diagnostic centres','diagnostic centers':'diagnostic centres'};
+const CITY_STATE = (() => { const m = {}; Object.values(window.PLANNER_DATA || {}).forEach(c => Object.entries(c.cities || {}).forEach(([city, v]) => { m[city.toLowerCase()] = v.state || c.name; })); return m; })();
+function cityOf(lead){return cell(lead,'City').trim()}
+function stateOf(lead){return CITY_STATE[cityOf(lead).toLowerCase()]||''}
+function updateLocations() {
+  // State and City lists follow the current view, like professions; choosing a state narrows the city list.
+  const sSel=$('state-filter'),cSel=$('city-filter'),curS=sSel.value,curC=cSel.value;
+  const crossView=Boolean($('status-filter').value||$('stage-filter').value||$('payment-filter').value);
+  const inView=state.leads.filter(l=>crossView||leadView(l)===state.view);
+  const sc={};inView.forEach(l=>{const s=stateOf(l);if(s)sc[s]=(sc[s]||0)+1});
+  if(curS&&!(curS in sc))sc[curS]=0;
+  sSel.replaceChildren(new Option('All states',''),...Object.keys(sc).sort().map(s=>new Option(`${s} (${sc[s]})`,s)));sSel.value=curS;
+  const cc={};inView.filter(l=>!sSel.value||stateOf(l)===sSel.value).forEach(l=>{const c=cityOf(l);if(c)cc[c]=(cc[c]||0)+1});
+  if(curC&&!(curC in cc))cc[curC]=0;
+  cSel.replaceChildren(new Option('All cities',''),...Object.keys(cc).sort().map(c=>new Option(`${c} (${cc[c]})`,c)));cSel.value=curC;
+}
 function profKey(lead){const k=cell(lead,'Profession').trim().toLowerCase().replace(/\s+/g,' ');return PROF_ALIAS[k]||k}
 function profLabel(key){return key.replace(/\b[a-z]/g,c=>c.toUpperCase())}
 function updateProfessions() {
+  updateLocations();
   // Counts follow the tab you are on (New, Contacted, ...) so the numbers match the rows shown.
   const select=$('profession-filter'),current=select.value,counts={},crossView=Boolean($('status-filter').value||$('stage-filter').value||$('payment-filter').value);
   state.leads.forEach(lead=>{if(!crossView&&leadView(lead)!==state.view)return;const k=profKey(lead);if(k)counts[k]=(counts[k]||0)+1});
@@ -205,13 +221,15 @@ function applyFilters(options) {
   const query = $('search').value.toLowerCase().trim();
   const profession = $('profession-filter').value, tab = $('tab-filter').value, contact = $('contact-filter').value, filterStatus = $('status-filter').value;
   const stageFilter = $('stage-filter').value, paymentFilter = $('payment-filter').value;
-  const issue = $('issue-filter').value;
+  const issue = $('issue-filter').value, stateFilter = $('state-filter').value, cityFilter = $('city-filter').value;
   const crossView = Boolean(filterStatus || stageFilter || paymentFilter);
   state.filtered = state.leads.filter(lead => {
     if(!crossView&&leadView(lead)!==state.view)return false;
     if (tab && lead._tab !== tab) return false;
     if (profession && profKey(lead) !== profession) return false;
     if (issue && issueGroup(lead) !== issue) return false;
+    if (stateFilter && stateOf(lead) !== stateFilter) return false;
+    if (cityFilter && cityOf(lead) !== cityFilter) return false;
     if (query && !['Business Name','City','Area','Profession','Business Type','Email','Phone Number','Instagram Handle'].some(k => cell(lead,k).toLowerCase().includes(query))) return false;
     if (contact === 'phone' && !has(cell(lead, 'Phone Number') || cell(lead, 'Phone'))) return false;
     if (contact === 'email' && !has(cell(lead, 'Email'))) return false;
@@ -632,7 +650,7 @@ $('csv-file').addEventListener('change',async event=>{
   state.logs=[];state.user=null;
   showDashboard('CSV');setNotice('CSV preview is local to this browser. Changes made in Google Sheets will appear after connecting Google.');
 });
-for(const id of ['search','tab-filter','profession-filter','issue-filter','contact-filter','status-filter','stage-filter','payment-filter'])$(id).addEventListener(id==='search'?'input':'change',applyFilters);
+for(const id of ['search','tab-filter','profession-filter','issue-filter','state-filter','city-filter','contact-filter','status-filter','stage-filter','payment-filter'])$(id).addEventListener(id==='search'?'input':'change',applyFilters);
 $('dashboard').querySelectorAll('.view-tabs button').forEach(button=>button.addEventListener('click',()=>{location.hash=button.dataset.view}));
 window.addEventListener('hashchange',()=>{const view=location.hash.slice(1);if(VIEWS.includes(view)){state.view=view;applyFilters()}});
 $('log-user-filter').addEventListener('change',()=>{state.logPage=0;renderLogs()});

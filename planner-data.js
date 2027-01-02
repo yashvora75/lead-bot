@@ -126,7 +126,8 @@ window.PLANNER_DATA = {
      "Pitampura",
      "Vasant Kunj"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Delhi"
    },
    "New Delhi": {
     "areas": [
@@ -138,7 +139,8 @@ window.PLANNER_DATA = {
      "Vasant Kunj",
      "Green Park"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Delhi"
    },
    "Bengaluru": {
     "areas": [
@@ -151,7 +153,8 @@ window.PLANNER_DATA = {
      "Electronic City",
      "MG Road"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Karnataka"
    },
    "Hyderabad": {
     "areas": [
@@ -163,7 +166,8 @@ window.PLANNER_DATA = {
      "Kukatpally",
      "Secunderabad"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Telangana"
    },
    "Chennai": {
     "areas": [
@@ -175,7 +179,8 @@ window.PLANNER_DATA = {
      "Mylapore",
      "OMR"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Tamil Nadu"
    },
    "Kolkata": {
     "areas": [
@@ -187,7 +192,8 @@ window.PLANNER_DATA = {
      "Gariahat",
      "Dum Dum"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "West Bengal"
    },
    "Ahmedabad": {
     "areas": [
@@ -199,7 +205,8 @@ window.PLANNER_DATA = {
      "SG Highway",
      "Vastrapur"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Gujarat"
    },
    "Surat": {
     "areas": [
@@ -210,7 +217,8 @@ window.PLANNER_DATA = {
      "City Light",
      "Piplod"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Gujarat"
    },
    "Jaipur": {
     "areas": [
@@ -221,7 +229,8 @@ window.PLANNER_DATA = {
      "Raja Park",
      "Tonk Road"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Rajasthan"
    },
    "Lucknow": {
     "areas": [
@@ -300,7 +309,8 @@ window.PLANNER_DATA = {
      "Rau",
      "Mahalakshmi Nagar"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Madhya Pradesh"
    },
    "Bhopal": {
     "areas": [
@@ -313,7 +323,8 @@ window.PLANNER_DATA = {
      "Shahpura",
      "Habibganj"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Madhya Pradesh"
    },
    "Vadodara": {
     "areas": [
@@ -326,7 +337,8 @@ window.PLANNER_DATA = {
      "Vasna Road",
      "Sayajigunj"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Gujarat"
    },
    "Rajkot": {
     "areas": [
@@ -339,7 +351,8 @@ window.PLANNER_DATA = {
      "Gondal Road",
      "150 Feet Ring Road"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Gujarat"
    },
    "Gurugram": {
     "areas": [
@@ -352,7 +365,8 @@ window.PLANNER_DATA = {
      "Sushant Lok",
      "Sector 56"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Haryana"
    },
    "Noida": {
     "areas": [
@@ -387,7 +401,8 @@ window.PLANNER_DATA = {
      "Manimajra",
      "Sector 43"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Chandigarh"
    },
    "Kochi": {
     "areas": [
@@ -400,7 +415,8 @@ window.PLANNER_DATA = {
      "Palarivattom",
      "Aluva"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Kerala"
    },
    "Coimbatore": {
     "areas": [
@@ -413,7 +429,8 @@ window.PLANNER_DATA = {
      "Vadavalli",
      "Ganapathy"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Tamil Nadu"
    },
    "Visakhapatnam": {
     "areas": [
@@ -426,7 +443,8 @@ window.PLANNER_DATA = {
      "Seethammadhara",
      "Maharani Peta"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Andhra Pradesh"
    },
    "Patna": {
     "areas": [
@@ -439,7 +457,8 @@ window.PLANNER_DATA = {
      "Danapur",
      "Kurji"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Bihar"
    },
    "Pimpri-Chinchwad": {
     "areas": [
