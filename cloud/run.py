@@ -10,7 +10,7 @@ import re
 import threading
 import time
 
-from finder import Finder
+from finder import Finder, is_blocked, lead_keys
 
 TAB = 'CRM Discoveries'
 PRIVATE_TAB = 'Private Email Leads'
@@ -1091,20 +1091,9 @@ FREE_MONTHLY_LIMIT = int(os.environ.get('FREE_MONTHLY_LIMIT', '7000'))  # Enterp
 
 
 def identity(row):
-    """All the ways a lead can be recognised. Older tabs have no Place ID, so also match on
-    name + website and on name + phone, otherwise the same business is saved twice."""
-    place = str(row.get('Google Place ID') or row.get('Place ID') or '').strip()
-    business = str(row.get('Business Name','')).strip().casefold()
-    website = re.sub(r'^https?://(www\.)?', '', str(row.get('Website URL','')).strip().casefold()).rstrip('/')
-    phone = re.sub(r'\D', '', str(row.get('Phone Number','')))[-10:]
-    keys = set()
-    if place:
-        keys.add(('place', place))
-    if business and website:
-        keys.add(('business', business, website))
-    if business and len(phone) >= 8:
-        keys.add(('phone', business, phone))
-    return keys or {('business', business, website)}
+    """(match, remember) keys for a Sheet row or a new record; see finder.lead_keys for the rule."""
+    return lead_keys(row.get('Business Name'), row.get('Website URL'), row.get('Phone Number') or row.get('WhatsApp'),
+        row.get('Google Place ID') or row.get('Place ID'))
 
 
 def shared_row(record, problems, international=False):
@@ -1175,7 +1164,7 @@ def load_sheet_state(sheet):
             raise ValueError('Unexpected Private Email Leads headers.')
         if values:
             for row in values[1:]:
-                seen.update(identity(dict(zip(values[0],row))))
+                seen.update(identity(dict(zip(values[0],row)))[1])
     _CACHE.update(seen=seen, target=target, private=private)
 
 
@@ -1185,8 +1174,8 @@ def publish(sheet, results, problems, include_email_only, international=False):
     seen, target, private = _CACHE['seen'], _CACHE['target'], _CACHE['private']
     shared, hidden = [], []
     for record in results:
-        keys = identity(record)
-        if keys & seen:
+        match, keys = identity(record)
+        if match & seen or is_blocked(record.get('Website URL')):
             continue
         if include_email_only:
             row = private_row(record, problems, international)

@@ -7,6 +7,58 @@ import ipaddress
 from pathlib import Path
 import socket
 from urllib.parse import urljoin, urlparse
+import re
+
+# Sites that host pages for many unrelated businesses: compare the full link there, not just the domain.
+SHARED_SITES = ('linkedin.com','facebook.com','faceboook.com','fb.com','instagram.com','linktr.ee','wa.me','whatsapp.com',
+    'youtube.com','twitter.com','x.com','google.com','goo.gl','g.page','bit.ly','tinyurl.com','justdial.com','indiamart.com',
+    'sulekha.com','practo.com','lybrate.com','zomato.com','swiggy.com','thrivenow.in','magicbricks.com','99acres.com','housing.com')
+
+# Big chains Yash does not want as leads; no branch of these is ever saved.
+BLOCKED_SITES = ('davaindia.com','lalpathlabs.com')
+
+
+def is_blocked(url):
+    host = website_key(url).split('/')[0]
+    return any(host == site or host.endswith('.' + site) for site in BLOCKED_SITES)
+
+
+def website_key(url):
+    """One name for a website however it is written (http/https, www, trailing slash, inner pages)."""
+    raw = str(url or '').strip()
+    if not raw:
+        return ''
+    try:
+        parts = urlparse(raw if '://' in raw else 'http://' + raw)
+        host = (parts.hostname or '').lower().rstrip('.')
+    except ValueError:
+        return ''
+    host = host[4:] if host.startswith('www.') else host
+    shared = next((site for site in SHARED_SITES if host == site or host.endswith('.' + site)), '')
+    if not shared:
+        return host
+    path = parts.path.rstrip('/').lower()
+    page = path + ('?' + parts.query.lower() if 'id=' in parts.query.lower() else '')
+    return shared + page if page else ''
+
+
+def lead_keys(business, website, phone, place_id):
+    """(match, remember): a lead is a duplicate when any of its match keys was remembered earlier.
+    Same website + same number is a duplicate. Same website + a different number is kept (another branch or person).
+    Same website with no number adds nothing new, so it is a duplicate too."""
+    name = str(business or '').strip().casefold()
+    site = website_key(website)
+    number = re.sub(r'\D', '', str(phone or ''))[-10:]
+    number = number if len(number) >= 8 else ''
+    match = set()
+    if str(place_id or '').strip():
+        match.add(('place', str(place_id).strip()))
+    if name and number:
+        match.add(('phone', name, number))
+    if site:
+        match.add(('site', site, number) if number else ('site', site))
+    match = match or {('business', name, str(website or '').strip().casefold())}
+    return match, match | ({('site', site)} if site else set())
 
 
 class SearchCancelled(Exception):
