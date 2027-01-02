@@ -2,7 +2,12 @@
 // and how long it will take, then copy one "plan" line into GitHub's run form. No secrets are involved.
 (() => {
   const DATA = window.PLANNER_DATA || {};
-  const CATEGORIES = ['restaurants','dentists','clinics','hospitals','law firms','real estate brokers','salons','gyms','cafes','interior designers'];
+  const CATEGORIES = ['restaurants','dentists','clinics','hospitals','law firms','real estate brokers','salons','gyms','cafes','interior designers','pharmacies','nursing homes','diagnostic centres','pathology labs','maternity homes'];
+  // Healthcare focus: recent state rules are reported to require websites for these businesses (not verified as in force).
+  const STATE_HINTS = {
+    'Maharashtra': ['hospitals','clinics','dentists','nursing homes','diagnostic centres','pathology labs','maternity homes'],
+    'Uttar Pradesh': ['pharmacies','hospitals','clinics','nursing homes','diagnostic centres']
+  };
   const PROBLEMS = [['BAD_SSL','Bad SSL'],['DOMAIN_PARKED','Domain parked'],['HOSTING_EXPIRED','Hosting expired'],['WEBSITE_DOWN','Website down'],['NO_HTTPS','No HTTPS'],['NOT_MOBILE_FRIENDLY','Not mobile-friendly']];
   const MAX_PER_REQUEST_RUN = 5000, FREE_MONTHLY = 7000, RUN_LIMIT_MIN = 330, PACE_PER_HOUR = 150;
   const RUN_URL = 'https://github.com/yashvora75/lead-bot/actions/workflows/cloud-finder.yml';
@@ -57,13 +62,28 @@
     const countrySel = $('pl-country'), citySel = $('pl-city');
     countrySel.replaceChildren(...Object.entries(DATA).map(([code, c]) => { const o = make('option', '', c.name); o.value = code; return o; }));
     countrySel.value = st.country;
-    citySel.replaceChildren(...Object.keys(country().cities).map(c => { const o = make('option', '', c); o.value = c; return o; }));
+    const cityOption = c => { const o = make('option', '', c); o.value = c; return o; };
+    const cityNames = Object.keys(country().cities), states = [...new Set(cityNames.map(c => country().cities[c].state).filter(Boolean))];
+    if (states.length) {
+      const groups = states.map(s => { const g = make('optgroup'); g.label = s; cityNames.filter(c => country().cities[c].state === s).forEach(c => g.append(cityOption(c))); return g; });
+      const others = cityNames.filter(c => !country().cities[c].state), og = make('optgroup'); og.label = 'Other cities'; others.forEach(c => og.append(cityOption(c)));
+      citySel.replaceChildren(...groups, ...(others.length ? [og] : []));
+    } else citySel.replaceChildren(...cityNames.map(cityOption));
     if (!country().cities[st.city]) st.city = Object.keys(country().cities)[0];
     citySel.value = st.city;
     const areaOn = a => chosenAreas().includes(a);
     chips($('pl-areas'), allAreas().map(a => [a, a]), areaOn, a => {
       const cur = chosenAreas(); st.areas = cur.includes(a) ? cur.filter(x => x !== a) : [...cur, a];
     });
+    let hint = $('pl-hint');
+    if (!hint) { hint = make('div', 'pl-note'); hint.id = 'pl-hint'; $('pl-cats').before(hint); }
+    const hintCats = STATE_HINTS[cityInfo().state] || [];
+    hint.replaceChildren(); hint.hidden = !hintCats.length;
+    if (hintCats.length) {
+      const b = make('button', 'pl-mini', `Use suggested ${cityInfo().state} healthcare categories`); b.type = 'button';
+      b.addEventListener('click', () => { st.cats = hintCats.slice(0, 15); save(); render(); });
+      hint.append(make('span', '', `${cityInfo().state}: ${hintCats.join(', ')}. `), b);
+    }
     chips($('pl-cats'), CATEGORIES.map(c => [c, c]), c => st.cats.includes(c), c => { st.cats = st.cats.includes(c) ? st.cats.filter(x => x !== c) : [...st.cats, c]; });
     chips($('pl-probs'), PROBLEMS, p => st.probs.includes(p), p => { st.probs = st.probs.includes(p) ? st.probs.filter(x => x !== p) : [...st.probs, p]; }, 'warn');
     $('pl-pages').value = String(st.pages);

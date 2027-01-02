@@ -49,7 +49,10 @@ CITY_AREAS = {
   "Byculla",
   "Matunga",
   "Sion",
-  "Vikhroli"
+  "Vikhroli",
+  "Juhu",
+  "Versova",
+  "Malabar Hill"
  ],
  "Navi Mumbai": [
   "Vashi",
@@ -61,7 +64,12 @@ CITY_AREAS = {
   "Ghansoli",
   "Kopar Khairane",
   "Sanpada",
-  "Turbhe"
+  "Turbhe",
+  "Seawoods",
+  "Kamothe",
+  "Ulwe",
+  "Juinagar",
+  "Rabale"
  ],
  "Thane": [
   "Thane West",
@@ -72,7 +80,12 @@ CITY_AREAS = {
   "Kopri",
   "Kolshet",
   "Wagle Estate",
-  "Hiranandani Estate"
+  "Hiranandani Estate",
+  "Naupada",
+  "Charai",
+  "Pokhran Road",
+  "Manpada",
+  "Balkum"
  ],
  "Pune": [
   "Koregaon Park",
@@ -84,7 +97,25 @@ CITY_AREAS = {
   "Viman Nagar",
   "Hadapsar",
   "Shivajinagar",
-  "Camp"
+  "Camp",
+  "Kalyani Nagar",
+  "Boat Club Road",
+  "Bund Garden",
+  "Balewadi",
+  "Pashan",
+  "Bavdhan",
+  "Erandwane",
+  "Deccan Gymkhana",
+  "Model Colony",
+  "Kharadi",
+  "Magarpatta",
+  "Pimple Saudagar",
+  "Sadashiv Peth",
+  "Sinhagad Road",
+  "NIBM Road",
+  "Wanowrie",
+  "Mundhwa",
+  "Karve Nagar"
  ],
  "Delhi": [
   "Connaught Place",
@@ -174,7 +205,19 @@ CITY_AREAS = {
   "Indira Nagar",
   "Aliganj",
   "Aminabad",
-  "Mahanagar"
+  "Mahanagar",
+  "Vibhuti Khand",
+  "Vikas Nagar",
+  "Rajajipuram",
+  "Alambagh",
+  "Jankipuram",
+  "Kapoorthala",
+  "Charbagh",
+  "Sushant Golf City",
+  "Faizabad Road",
+  "Aashiana",
+  "Telibagh",
+  "Chowk"
  ],
  "Nagpur": [
   "Dharampeth",
@@ -184,7 +227,15 @@ CITY_AREAS = {
   "Wardha Road",
   "Civil Lines",
   "Itwari",
-  "Besa"
+  "Besa",
+  "Ramdaspeth",
+  "Laxmi Nagar",
+  "Bajaj Nagar",
+  "Trimurti Nagar",
+  "Pratap Nagar",
+  "Mankapur",
+  "Hingna Road",
+  "Somalwada"
  ],
  "Nashik": [
   "Nashik Road",
@@ -194,7 +245,13 @@ CITY_AREAS = {
   "Indira Nagar",
   "Satpur",
   "Cidco",
-  "Dwarka"
+  "Dwarka",
+  "Mumbai Naka",
+  "Canada Corner",
+  "Sharanpur Road",
+  "Untwadi",
+  "Ambad",
+  "Pathardi Phata"
  ],
  "Indore": [
   "Vijay Nagar",
@@ -254,7 +311,15 @@ CITY_AREAS = {
   "Sector 135",
   "Greater Noida",
   "Sector 137",
-  "Sector 63"
+  "Sector 63",
+  "Sector 16",
+  "Sector 27",
+  "Sector 44",
+  "Sector 104",
+  "Sector 75",
+  "Sector 76",
+  "Sector 120",
+  "Sector 128"
  ],
  "Chandigarh": [
   "Sector 17",
@@ -682,6 +747,338 @@ CITY_AREAS = {
   "Holborn",
   "Lewisham",
   "Barnet"
+ ],
+ "Pimpri-Chinchwad": [
+  "Pimple Saudagar",
+  "Pimple Nilakh",
+  "Wakad",
+  "Akurdi",
+  "Chinchwad",
+  "Nigdi",
+  "Thergaon",
+  "Ravet",
+  "Moshi",
+  "Pimpri Camp",
+  "Sangvi",
+  "Bhosari"
+ ],
+ "Kalyan-Dombivli": [
+  "Kalyan West",
+  "Kalyan East",
+  "Dombivli East",
+  "Dombivli West",
+  "Titwala",
+  "Shilphata",
+  "Badlapur"
+ ],
+ "Vasai-Virar": [
+  "Vasai West",
+  "Vasai East",
+  "Virar West",
+  "Virar East",
+  "Nalasopara East",
+  "Nalasopara West",
+  "Naigaon"
+ ],
+ "Mira-Bhayandar": [
+  "Mira Road",
+  "Bhayandar West",
+  "Bhayandar East",
+  "Kashimira",
+  "Shanti Nagar",
+  "Naya Nagar"
+ ],
+ "Aurangabad": [
+  "CIDCO",
+  "Jalna Road",
+  "Garkheda",
+  "Osmanpura",
+  "Nirala Bazar",
+  "Kranti Chowk",
+  "Samarth Nagar",
+  "Station Road",
+  "Bajaj Nagar",
+  "Waluj",
+  "Beed Bypass",
+  "Jawahar Colony"
+ ],
+ "Kolhapur": [
+  "Rajarampuri",
+  "Tarabai Park",
+  "Shahupuri",
+  "Station Road",
+  "Mahadwar Road",
+  "Rankala",
+  "Ruikar Colony",
+  "Kasba Bawda",
+  "Sadar Bazar"
+ ],
+ "Solapur": [
+  "Saat Rasta",
+  "Murarji Peth",
+  "Hotgi Road",
+  "Navi Peth",
+  "Jule Solapur",
+  "Vijapur Road",
+  "Railway Lines",
+  "Sadar Bazar"
+ ],
+ "Amravati": [
+  "Rajapeth",
+  "Camp Road",
+  "Badnera Road",
+  "Gadge Nagar",
+  "Shegaon Naka",
+  "Rukmini Nagar",
+  "Jaistambh Chowk",
+  "Frezarpura"
+ ],
+ "Nanded": [
+  "Vazirabad",
+  "Shivaji Nagar",
+  "Taroda Naka",
+  "Deglur Naka",
+  "Vishnupuri",
+  "Workshop Corner"
+ ],
+ "Sangli": [
+  "Vishrambag",
+  "Miraj",
+  "Market Yard",
+  "Kupwad",
+  "Vijay Nagar",
+  "Ganpati Peth"
+ ],
+ "Satara": [
+  "Sadar Bazar",
+  "Powai Naka",
+  "Karanje",
+  "Godoli",
+  "Shahupuri",
+  "Rajwada"
+ ],
+ "Ahmednagar": [
+  "Savedi",
+  "Tapovan Road",
+  "Kedgaon",
+  "Station Road",
+  "Bhingar",
+  "Sarjepura",
+  "Kayani Road",
+  "Nagar-Manmad Road"
+ ],
+ "Jalgaon": [
+  "Ring Road",
+  "MIDC",
+  "Navi Peth",
+  "Ganesh Colony",
+  "Jilha Peth",
+  "Pimprala",
+  "Khandesh Mill Complex"
+ ],
+ "Akola": [
+  "Ramdaspeth",
+  "Tilak Road",
+  "Civil Lines",
+  "Gorakshan Road",
+  "Murtizapur Road",
+  "Jatharpeth"
+ ],
+ "Latur": [
+  "Gandhi Chowk",
+  "Ausa Road",
+  "Barshi Road",
+  "Nanded Road",
+  "Ganj Golai",
+  "Savewadi"
+ ],
+ "Ratnagiri": [
+  "Maruti Mandir",
+  "Jail Road",
+  "Mandvi",
+  "Nachane Road",
+  "Kuvarbav",
+  "MIDC"
+ ],
+ "Ulhasnagar": [
+  "Camp 1",
+  "Camp 2",
+  "Camp 3",
+  "Camp 4",
+  "Camp 5",
+  "Kalyan Road"
+ ],
+ "Bhiwandi": [
+  "Kalher",
+  "Anjurphata",
+  "Kamatghar",
+  "Kasar Ali",
+  "Padgha",
+  "Dhamankar Naka"
+ ],
+ "Greater Noida": [
+  "Pari Chowk",
+  "Alpha 1",
+  "Beta 1",
+  "Gamma 1",
+  "Omega 1",
+  "Knowledge Park",
+  "Greater Noida West",
+  "Jagat Farm"
+ ],
+ "Ghaziabad": [
+  "Indirapuram",
+  "Vaishali",
+  "Vasundhara",
+  "Raj Nagar Extension",
+  "Kaushambi",
+  "Crossings Republik",
+  "Raj Nagar",
+  "Sahibabad",
+  "Nehru Nagar",
+  "Kavi Nagar",
+  "Siddharth Vihar",
+  "Shastri Nagar",
+  "Mohan Nagar"
+ ],
+ "Kanpur": [
+  "Swaroop Nagar",
+  "Civil Lines",
+  "Kakadeo",
+  "Arya Nagar",
+  "Govind Nagar",
+  "Kidwai Nagar",
+  "Shyam Nagar",
+  "Gumti No 5",
+  "Harsh Nagar",
+  "Barra",
+  "Shastri Nagar",
+  "Tilak Nagar"
+ ],
+ "Agra": [
+  "Sanjay Place",
+  "Sikandra",
+  "Kamla Nagar",
+  "Civil Lines",
+  "Shahganj",
+  "Dayal Bagh",
+  "Taj Ganj",
+  "Fatehabad Road",
+  "Khandari",
+  "Sadar Bazar",
+  "Pratap Pura",
+  "Bodla"
+ ],
+ "Varanasi": [
+  "Sigra",
+  "Lanka",
+  "Bhelupur",
+  "Cantonment",
+  "Godowlia",
+  "Maldahiya",
+  "Mahmoorganj",
+  "Sarnath",
+  "Ravindrapuri",
+  "Lahurabir"
+ ],
+ "Prayagraj": [
+  "Civil Lines",
+  "Lukerganj",
+  "Allenganj",
+  "Katra",
+  "Jhunsi",
+  "Naini",
+  "Tagore Town",
+  "George Town",
+  "Chowk",
+  "Colonelganj"
+ ],
+ "Meerut": [
+  "Begum Bridge",
+  "Abu Lane",
+  "Shastri Nagar",
+  "Sadar Bazar",
+  "Modipuram",
+  "Garh Road",
+  "Pallavpuram",
+  "Delhi Road",
+  "Ganga Nagar",
+  "Jagriti Vihar"
+ ],
+ "Bareilly": [
+  "Civil Lines",
+  "Rampur Garden",
+  "Pilibhit Bypass",
+  "Izzatnagar",
+  "Subhash Nagar",
+  "Rajendra Nagar",
+  "Bithri Chainpur"
+ ],
+ "Aligarh": [
+  "Civil Lines",
+  "Ramghat Road",
+  "Sasni Gate",
+  "Marris Road",
+  "Dodhpur",
+  "Sarai Rahman",
+  "Medical Road"
+ ],
+ "Moradabad": [
+  "Civil Lines",
+  "Kanth Road",
+  "Ramganga Vihar",
+  "Delhi Road",
+  "Lajpat Nagar",
+  "Budh Bazar"
+ ],
+ "Gorakhpur": [
+  "Gorakhnath",
+  "Golghar",
+  "Medical College Road",
+  "Rustampur",
+  "Betiahata",
+  "Taramandal",
+  "Civil Lines",
+  "Asuran Chowk"
+ ],
+ "Mathura": [
+  "Krishna Nagar",
+  "Vrindavan",
+  "Civil Lines",
+  "Holi Gate",
+  "Bhuteshwar",
+  "Masani"
+ ],
+ "Jhansi": [
+  "Civil Lines",
+  "Sipri Bazar",
+  "Elite Chauraha",
+  "Sipri",
+  "Gwalior Road",
+  "Medical College Road"
+ ],
+ "Saharanpur": [
+  "Court Road",
+  "Civil Lines",
+  "Ambala Road",
+  "Delhi Road",
+  "Hakikat Nagar"
+ ],
+ "Muzaffarnagar": [
+  "Civil Lines",
+  "Kachehri Road",
+  "New Mandi",
+  "Khalapar",
+  "Bhopa Road",
+  "Shamli Road"
+ ],
+ "Firozabad": [
+  "Civil Lines",
+  "Agra Road",
+  "Tundla Road",
+  "Nagla Sehjana",
+  "Sirsaganj Road",
+  "Kotla Road"
  ]
 }
 # Country code for cities that are outside India.

@@ -31,9 +31,13 @@ window.PLANNER_DATA = {
      "Byculla",
      "Matunga",
      "Sion",
-     "Vikhroli"
+     "Vikhroli",
+     "Juhu",
+     "Versova",
+     "Malabar Hill"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
    },
    "Navi Mumbai": {
     "areas": [
@@ -46,9 +50,15 @@ window.PLANNER_DATA = {
      "Ghansoli",
      "Kopar Khairane",
      "Sanpada",
-     "Turbhe"
+     "Turbhe",
+     "Seawoods",
+     "Kamothe",
+     "Ulwe",
+     "Juinagar",
+     "Rabale"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
    },
    "Thane": {
     "areas": [
@@ -60,9 +70,15 @@ window.PLANNER_DATA = {
      "Kopri",
      "Kolshet",
      "Wagle Estate",
-     "Hiranandani Estate"
+     "Hiranandani Estate",
+     "Naupada",
+     "Charai",
+     "Pokhran Road",
+     "Manpada",
+     "Balkum"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
    },
    "Pune": {
     "areas": [
@@ -75,9 +91,28 @@ window.PLANNER_DATA = {
      "Viman Nagar",
      "Hadapsar",
      "Shivajinagar",
-     "Camp"
+     "Camp",
+     "Kalyani Nagar",
+     "Boat Club Road",
+     "Bund Garden",
+     "Balewadi",
+     "Pashan",
+     "Bavdhan",
+     "Erandwane",
+     "Deccan Gymkhana",
+     "Model Colony",
+     "Kharadi",
+     "Magarpatta",
+     "Pimple Saudagar",
+     "Sadashiv Peth",
+     "Sinhagad Road",
+     "NIBM Road",
+     "Wanowrie",
+     "Mundhwa",
+     "Karve Nagar"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
    },
    "Delhi": {
     "areas": [
@@ -195,9 +230,22 @@ window.PLANNER_DATA = {
      "Indira Nagar",
      "Aliganj",
      "Aminabad",
-     "Mahanagar"
+     "Mahanagar",
+     "Vibhuti Khand",
+     "Vikas Nagar",
+     "Rajajipuram",
+     "Alambagh",
+     "Jankipuram",
+     "Kapoorthala",
+     "Charbagh",
+     "Sushant Golf City",
+     "Faizabad Road",
+     "Aashiana",
+     "Telibagh",
+     "Chowk"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Uttar Pradesh"
    },
    "Nagpur": {
     "areas": [
@@ -208,9 +256,18 @@ window.PLANNER_DATA = {
      "Wardha Road",
      "Civil Lines",
      "Itwari",
-     "Besa"
+     "Besa",
+     "Ramdaspeth",
+     "Laxmi Nagar",
+     "Bajaj Nagar",
+     "Trimurti Nagar",
+     "Pratap Nagar",
+     "Mankapur",
+     "Hingna Road",
+     "Somalwada"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
    },
    "Nashik": {
     "areas": [
@@ -221,9 +278,16 @@ window.PLANNER_DATA = {
      "Indira Nagar",
      "Satpur",
      "Cidco",
-     "Dwarka"
+     "Dwarka",
+     "Mumbai Naka",
+     "Canada Corner",
+     "Sharanpur Road",
+     "Untwadi",
+     "Ambad",
+     "Pathardi Phata"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
    },
    "Indore": {
     "areas": [
@@ -299,9 +363,18 @@ window.PLANNER_DATA = {
      "Sector 135",
      "Greater Noida",
      "Sector 137",
-     "Sector 63"
+     "Sector 63",
+     "Sector 16",
+     "Sector 27",
+     "Sector 44",
+     "Sector 104",
+     "Sector 75",
+     "Sector 76",
+     "Sector 120",
+     "Sector 128"
     ],
-    "tz": "Asia/Kolkata"
+    "tz": "Asia/Kolkata",
+    "state": "Uttar Pradesh"
    },
    "Chandigarh": {
     "areas": [
@@ -367,6 +440,474 @@ window.PLANNER_DATA = {
      "Kurji"
     ],
     "tz": "Asia/Kolkata"
+   },
+   "Pimpri-Chinchwad": {
+    "areas": [
+     "Pimple Saudagar",
+     "Pimple Nilakh",
+     "Wakad",
+     "Akurdi",
+     "Chinchwad",
+     "Nigdi",
+     "Thergaon",
+     "Ravet",
+     "Moshi",
+     "Pimpri Camp",
+     "Sangvi",
+     "Bhosari"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
+   },
+   "Kalyan-Dombivli": {
+    "areas": [
+     "Kalyan West",
+     "Kalyan East",
+     "Dombivli East",
+     "Dombivli West",
+     "Titwala",
+     "Shilphata",
+     "Badlapur"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
+   },
+   "Vasai-Virar": {
+    "areas": [
+     "Vasai West",
+     "Vasai East",
+     "Virar West",
+     "Virar East",
+     "Nalasopara East",
+     "Nalasopara West",
+     "Naigaon"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
+   },
+   "Mira-Bhayandar": {
+    "areas": [
+     "Mira Road",
+     "Bhayandar West",
+     "Bhayandar East",
+     "Kashimira",
+     "Shanti Nagar",
+     "Naya Nagar"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
+   },
+   "Aurangabad": {
+    "areas": [
+     "CIDCO",
+     "Jalna Road",
+     "Garkheda",
+     "Osmanpura",
+     "Nirala Bazar",
+     "Kranti Chowk",
+     "Samarth Nagar",
+     "Station Road",
+     "Bajaj Nagar",
+     "Waluj",
+     "Beed Bypass",
+     "Jawahar Colony"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
+   },
+   "Kolhapur": {
+    "areas": [
+     "Rajarampuri",
+     "Tarabai Park",
+     "Shahupuri",
+     "Station Road",
+     "Mahadwar Road",
+     "Rankala",
+     "Ruikar Colony",
+     "Kasba Bawda",
+     "Sadar Bazar"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
+   },
+   "Solapur": {
+    "areas": [
+     "Saat Rasta",
+     "Murarji Peth",
+     "Hotgi Road",
+     "Navi Peth",
+     "Jule Solapur",
+     "Vijapur Road",
+     "Railway Lines",
+     "Sadar Bazar"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
+   },
+   "Amravati": {
+    "areas": [
+     "Rajapeth",
+     "Camp Road",
+     "Badnera Road",
+     "Gadge Nagar",
+     "Shegaon Naka",
+     "Rukmini Nagar",
+     "Jaistambh Chowk",
+     "Frezarpura"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
+   },
+   "Nanded": {
+    "areas": [
+     "Vazirabad",
+     "Shivaji Nagar",
+     "Taroda Naka",
+     "Deglur Naka",
+     "Vishnupuri",
+     "Workshop Corner"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
+   },
+   "Sangli": {
+    "areas": [
+     "Vishrambag",
+     "Miraj",
+     "Market Yard",
+     "Kupwad",
+     "Vijay Nagar",
+     "Ganpati Peth"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
+   },
+   "Satara": {
+    "areas": [
+     "Sadar Bazar",
+     "Powai Naka",
+     "Karanje",
+     "Godoli",
+     "Shahupuri",
+     "Rajwada"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
+   },
+   "Ahmednagar": {
+    "areas": [
+     "Savedi",
+     "Tapovan Road",
+     "Kedgaon",
+     "Station Road",
+     "Bhingar",
+     "Sarjepura",
+     "Kayani Road",
+     "Nagar-Manmad Road"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
+   },
+   "Jalgaon": {
+    "areas": [
+     "Ring Road",
+     "MIDC",
+     "Navi Peth",
+     "Ganesh Colony",
+     "Jilha Peth",
+     "Pimprala",
+     "Khandesh Mill Complex"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
+   },
+   "Akola": {
+    "areas": [
+     "Ramdaspeth",
+     "Tilak Road",
+     "Civil Lines",
+     "Gorakshan Road",
+     "Murtizapur Road",
+     "Jatharpeth"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
+   },
+   "Latur": {
+    "areas": [
+     "Gandhi Chowk",
+     "Ausa Road",
+     "Barshi Road",
+     "Nanded Road",
+     "Ganj Golai",
+     "Savewadi"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
+   },
+   "Ratnagiri": {
+    "areas": [
+     "Maruti Mandir",
+     "Jail Road",
+     "Mandvi",
+     "Nachane Road",
+     "Kuvarbav",
+     "MIDC"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
+   },
+   "Ulhasnagar": {
+    "areas": [
+     "Camp 1",
+     "Camp 2",
+     "Camp 3",
+     "Camp 4",
+     "Camp 5",
+     "Kalyan Road"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
+   },
+   "Bhiwandi": {
+    "areas": [
+     "Kalher",
+     "Anjurphata",
+     "Kamatghar",
+     "Kasar Ali",
+     "Padgha",
+     "Dhamankar Naka"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Maharashtra"
+   },
+   "Greater Noida": {
+    "areas": [
+     "Pari Chowk",
+     "Alpha 1",
+     "Beta 1",
+     "Gamma 1",
+     "Omega 1",
+     "Knowledge Park",
+     "Greater Noida West",
+     "Jagat Farm"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Uttar Pradesh"
+   },
+   "Ghaziabad": {
+    "areas": [
+     "Indirapuram",
+     "Vaishali",
+     "Vasundhara",
+     "Raj Nagar Extension",
+     "Kaushambi",
+     "Crossings Republik",
+     "Raj Nagar",
+     "Sahibabad",
+     "Nehru Nagar",
+     "Kavi Nagar",
+     "Siddharth Vihar",
+     "Shastri Nagar",
+     "Mohan Nagar"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Uttar Pradesh"
+   },
+   "Kanpur": {
+    "areas": [
+     "Swaroop Nagar",
+     "Civil Lines",
+     "Kakadeo",
+     "Arya Nagar",
+     "Govind Nagar",
+     "Kidwai Nagar",
+     "Shyam Nagar",
+     "Gumti No 5",
+     "Harsh Nagar",
+     "Barra",
+     "Shastri Nagar",
+     "Tilak Nagar"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Uttar Pradesh"
+   },
+   "Agra": {
+    "areas": [
+     "Sanjay Place",
+     "Sikandra",
+     "Kamla Nagar",
+     "Civil Lines",
+     "Shahganj",
+     "Dayal Bagh",
+     "Taj Ganj",
+     "Fatehabad Road",
+     "Khandari",
+     "Sadar Bazar",
+     "Pratap Pura",
+     "Bodla"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Uttar Pradesh"
+   },
+   "Varanasi": {
+    "areas": [
+     "Sigra",
+     "Lanka",
+     "Bhelupur",
+     "Cantonment",
+     "Godowlia",
+     "Maldahiya",
+     "Mahmoorganj",
+     "Sarnath",
+     "Ravindrapuri",
+     "Lahurabir"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Uttar Pradesh"
+   },
+   "Prayagraj": {
+    "areas": [
+     "Civil Lines",
+     "Lukerganj",
+     "Allenganj",
+     "Katra",
+     "Jhunsi",
+     "Naini",
+     "Tagore Town",
+     "George Town",
+     "Chowk",
+     "Colonelganj"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Uttar Pradesh"
+   },
+   "Meerut": {
+    "areas": [
+     "Begum Bridge",
+     "Abu Lane",
+     "Shastri Nagar",
+     "Sadar Bazar",
+     "Modipuram",
+     "Garh Road",
+     "Pallavpuram",
+     "Delhi Road",
+     "Ganga Nagar",
+     "Jagriti Vihar"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Uttar Pradesh"
+   },
+   "Bareilly": {
+    "areas": [
+     "Civil Lines",
+     "Rampur Garden",
+     "Pilibhit Bypass",
+     "Izzatnagar",
+     "Subhash Nagar",
+     "Rajendra Nagar",
+     "Bithri Chainpur"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Uttar Pradesh"
+   },
+   "Aligarh": {
+    "areas": [
+     "Civil Lines",
+     "Ramghat Road",
+     "Sasni Gate",
+     "Marris Road",
+     "Dodhpur",
+     "Sarai Rahman",
+     "Medical Road"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Uttar Pradesh"
+   },
+   "Moradabad": {
+    "areas": [
+     "Civil Lines",
+     "Kanth Road",
+     "Ramganga Vihar",
+     "Delhi Road",
+     "Lajpat Nagar",
+     "Budh Bazar"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Uttar Pradesh"
+   },
+   "Gorakhpur": {
+    "areas": [
+     "Gorakhnath",
+     "Golghar",
+     "Medical College Road",
+     "Rustampur",
+     "Betiahata",
+     "Taramandal",
+     "Civil Lines",
+     "Asuran Chowk"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Uttar Pradesh"
+   },
+   "Mathura": {
+    "areas": [
+     "Krishna Nagar",
+     "Vrindavan",
+     "Civil Lines",
+     "Holi Gate",
+     "Bhuteshwar",
+     "Masani"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Uttar Pradesh"
+   },
+   "Jhansi": {
+    "areas": [
+     "Civil Lines",
+     "Sipri Bazar",
+     "Elite Chauraha",
+     "Sipri",
+     "Gwalior Road",
+     "Medical College Road"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Uttar Pradesh"
+   },
+   "Saharanpur": {
+    "areas": [
+     "Court Road",
+     "Civil Lines",
+     "Ambala Road",
+     "Delhi Road",
+     "Hakikat Nagar"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Uttar Pradesh"
+   },
+   "Muzaffarnagar": {
+    "areas": [
+     "Civil Lines",
+     "Kachehri Road",
+     "New Mandi",
+     "Khalapar",
+     "Bhopa Road",
+     "Shamli Road"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Uttar Pradesh"
+   },
+   "Firozabad": {
+    "areas": [
+     "Civil Lines",
+     "Agra Road",
+     "Tundla Road",
+     "Nagla Sehjana",
+     "Sirsaganj Road",
+     "Kotla Road"
+    ],
+    "tz": "Asia/Kolkata",
+    "state": "Uttar Pradesh"
    }
   }
  },

@@ -150,7 +150,7 @@ function showDashboard(source) {
   $('connect').textContent = source === 'Google Sheets' ? 'Switch account' : 'Connect Google';
   updateTabs(); applyFilters({keepPage:true});
 }
-const PROF_ALIAS={'real estate developers':'real estate builders','real estate developer':'real estate builders','real estate broker':'real estate brokers','law firm':'law firms','gym':'gyms','cafe':'cafes','restaurant':'restaurants','salon':'salons','dentist':'dentists','hospital':'hospitals','clinic':'clinics','interior designer':'interior designers','architect':'architects'};
+const PROF_ALIAS={'real estate developers':'real estate builders','real estate developer':'real estate builders','real estate broker':'real estate brokers','law firm':'law firms','gym':'gyms','cafe':'cafes','restaurant':'restaurants','salon':'salons','dentist':'dentists','hospital':'hospitals','clinic':'clinics','interior designer':'interior designers','architect':'architects','pharmacy':'pharmacies','medical store':'pharmacies','medical stores':'pharmacies','nursing home':'nursing homes','maternity home':'maternity homes','pathology lab':'pathology labs','diagnostic centre':'diagnostic centres','diagnostic center':'diagnostic centres','diagnostic centers':'diagnostic centres'};
 function profKey(lead){const k=cell(lead,'Profession').trim().toLowerCase().replace(/\s+/g,' ');return PROF_ALIAS[k]||k}
 function profLabel(key){return key.replace(/\b[a-z]/g,c=>c.toUpperCase())}
 function updateProfessions() {
