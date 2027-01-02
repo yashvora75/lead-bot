@@ -95,7 +95,7 @@ class Finder:
                 try:
                     response = self.session.post('https://places.googleapis.com/v1/places:searchText',
                         headers={'X-Goog-Api-Key': self.key, 'X-Goog-FieldMask':
-                        'nextPageToken,places.id,places.displayName,places.formattedAddress,places.googleMapsUri,places.nationalPhoneNumber,places.internationalPhoneNumber,places.websiteUri,places.businessStatus'},
+                        'nextPageToken,places.id,places.displayName,places.formattedAddress,places.googleMapsUri,places.nationalPhoneNumber,places.internationalPhoneNumber,places.websiteUri,places.businessStatus,places.userRatingCount'},
                     json=body, timeout=(5, 25))
                 except self.requests.RequestException:
                     response = None

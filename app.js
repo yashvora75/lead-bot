@@ -72,17 +72,28 @@ function isActiveWebsiteLead(lead) {
   // International leads live in the local CRM only.
   if (INTERNATIONAL_CITIES.has(cell(lead, 'City').toLowerCase())) return false;
   const emailOnly = cell(lead, 'Email') && !['Phone Number','Phone','WhatsApp','Instagram Handle','Instagram Link','Social Media Link'].some(key => cell(lead,key));
+  const problem = cell(lead, 'Website Problem').trim().toUpperCase();
+  // Businesses with no real website: no URL at all (needs a phone) or only a social page.
+  if (problem === 'NO_WEBSITE') return Boolean(cell(lead, 'Business Name') && (cell(lead, 'Phone Number') || cell(lead, 'Phone') || cell(lead, 'WhatsApp')));
+  if (problem === 'SOCIAL_MEDIA_AS_WEBSITE') return !emailOnly && Boolean(cell(lead, 'Business Name'));
   return !emailOnly && Boolean(cell(lead, 'Business Name') && cell(lead, 'Website URL'))
-    && ['BAD_SSL', 'DOMAIN_PARKED', 'HOSTING_EXPIRED', 'WEBSITE_DOWN', 'NO_HTTPS', 'NOT_MOBILE_FRIENDLY'].includes(cell(lead, 'Website Problem').trim().toUpperCase());
+    && ['BAD_SSL', 'DOMAIN_PARKED', 'HOSTING_EXPIRED', 'WEBSITE_DOWN', 'NO_HTTPS', 'NOT_MOBILE_FRIENDLY'].includes(problem);
 }
+const NO_SITE_PROBLEMS = ['NO_WEBSITE', 'SOCIAL_MEDIA_AS_WEBSITE'];
+function issueGroup(lead) { const p = cell(lead, 'Website Problem').trim().toUpperCase(); return p === 'NO_WEBSITE' ? 'nosite' : p === 'SOCIAL_MEDIA_AS_WEBSITE' ? 'social' : 'broken'; }
 function opportunity(lead) {
   const problem = cell(lead, 'Website Problem');
+  if (problem === 'NO_WEBSITE') return 'No website';
+  if (problem === 'SOCIAL_MEDIA_AS_WEBSITE') return 'Social page only';
   if (problem) return problem.replaceAll('_', ' ').toLowerCase().replace(/^./, x => x.toUpperCase());
   return has(cell(lead, 'Website URL')) ? 'Has website' : 'No website listed';
 }
 function coldCallScript(lead) {
   const business = cell(lead, 'Business Name');
   const url = cell(lead, 'Website URL');
+  const noSite = cell(lead, 'Website Problem').toUpperCase();
+  if (noSite === 'NO_WEBSITE') return `Hi, is the owner or manager of ${business} available? This is Yash from PAP Web Solutions.\n\nI was looking at ${business} on Google and could not find a website listed for it. A lot of customers check Google before they visit, so I wanted to ask: do you have a website, or would you like one?\n\nWe build simple, fast websites for local businesses. If it helps, I can send a couple of examples on WhatsApp, no obligation.`;
+  if (noSite === 'SOCIAL_MEDIA_AS_WEBSITE') return `Hi, is the owner or manager of ${business} available? This is Yash from PAP Web Solutions.\n\nOn Google, the website listed for ${business} is a social media page (${url || 'Facebook or Instagram'}) rather than your own website, so customers land on a social page. Would you like a proper website of your own that shows your services, prices and contact details?\n\nWe build simple, fast websites for local businesses. I can send a couple of examples on WhatsApp if you like.`;
   const kinds = {
     BAD_SSL: ['a possible security certificate warning', 'check the certificate and HTTPS redirects, then help renew or configure the certificate and verify the fix'],
     NO_HTTPS: ['a Not secure warning because it opens over plain http', 'install an SSL certificate and set up the HTTPS redirect so the warning goes away'],
@@ -194,11 +205,13 @@ function applyFilters(options) {
   const query = $('search').value.toLowerCase().trim();
   const profession = $('profession-filter').value, tab = $('tab-filter').value, contact = $('contact-filter').value, filterStatus = $('status-filter').value;
   const stageFilter = $('stage-filter').value, paymentFilter = $('payment-filter').value;
+  const issue = $('issue-filter').value;
   const crossView = Boolean(filterStatus || stageFilter || paymentFilter);
   state.filtered = state.leads.filter(lead => {
     if(!crossView&&leadView(lead)!==state.view)return false;
     if (tab && lead._tab !== tab) return false;
     if (profession && profKey(lead) !== profession) return false;
+    if (issue && issueGroup(lead) !== issue) return false;
     if (query && !['Business Name','City','Area','Profession','Business Type','Email','Phone Number','Instagram Handle'].some(k => cell(lead,k).toLowerCase().includes(query))) return false;
     if (contact === 'phone' && !has(cell(lead, 'Phone Number') || cell(lead, 'Phone'))) return false;
     if (contact === 'email' && !has(cell(lead, 'Email'))) return false;
@@ -619,7 +632,7 @@ $('csv-file').addEventListener('change',async event=>{
   state.logs=[];state.user=null;
   showDashboard('CSV');setNotice('CSV preview is local to this browser. Changes made in Google Sheets will appear after connecting Google.');
 });
-for(const id of ['search','tab-filter','profession-filter','contact-filter','status-filter','stage-filter','payment-filter'])$(id).addEventListener(id==='search'?'input':'change',applyFilters);
+for(const id of ['search','tab-filter','profession-filter','issue-filter','contact-filter','status-filter','stage-filter','payment-filter'])$(id).addEventListener(id==='search'?'input':'change',applyFilters);
 $('dashboard').querySelectorAll('.view-tabs button').forEach(button=>button.addEventListener('click',()=>{location.hash=button.dataset.view}));
 window.addEventListener('hashchange',()=>{const view=location.hash.slice(1);if(VIEWS.includes(view)){state.view=view;applyFilters()}});
 $('log-user-filter').addEventListener('change',()=>{state.logPage=0;renderLogs()});

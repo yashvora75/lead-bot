@@ -9,6 +9,9 @@
     'Uttar Pradesh': ['pharmacies','hospitals','clinics','nursing homes','diagnostic centres']
   };
   const PROBLEMS = [['BAD_SSL','Bad SSL'],['DOMAIN_PARKED','Domain parked'],['HOSTING_EXPIRED','Hosting expired'],['WEBSITE_DOWN','Website down'],['NO_HTTPS','No HTTPS'],['NOT_MOBILE_FRIENDLY','Not mobile-friendly']];
+  // Businesses with no real website at all (separate from broken-site problems; off by default).
+  const NO_SITE = [['NO_WEBSITE','No website'],['SOCIAL_MEDIA_AS_WEBSITE','Social page only']];
+  const ALL_PROBLEMS = [...PROBLEMS, ...NO_SITE];
   const MAX_PER_REQUEST_RUN = 5000, FREE_MONTHLY = 7000, RUN_LIMIT_MIN = 330, PACE_PER_HOUR = 150;
   const RUN_URL = 'https://github.com/yashvora75/lead-bot/actions/workflows/cloud-finder.yml';
   const KEY = 'leadDeskPlanner';
@@ -20,6 +23,7 @@
     const first = Object.keys(DATA)[0] || 'IN';
     const base = {country: first, city: Object.keys((DATA[first] || {cities: {}}).cities)[0] || '', areas: null, extraAreas: [],
       cats: ['restaurants','dentists','clinics'], extraCats: '', probs: PROBLEMS.map(p => p[0]), pages: 3};
+    // (no-website problems stay off until ticked)
     try { return Object.assign(base, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { return base; }
   }
   const country = () => DATA[st.country] || DATA[Object.keys(DATA)[0]];
@@ -85,7 +89,10 @@
       hint.append(make('span', '', `${cityInfo().state}: ${hintCats.join(', ')}. `), b);
     }
     chips($('pl-cats'), CATEGORIES.map(c => [c, c]), c => st.cats.includes(c), c => { st.cats = st.cats.includes(c) ? st.cats.filter(x => x !== c) : [...st.cats, c]; });
-    chips($('pl-probs'), PROBLEMS, p => st.probs.includes(p), p => { st.probs = st.probs.includes(p) ? st.probs.filter(x => x !== p) : [...st.probs, p]; }, 'warn');
+    chips($('pl-probs'), ALL_PROBLEMS, p => st.probs.includes(p), p => { st.probs = st.probs.includes(p) ? st.probs.filter(x => x !== p) : [...st.probs, p]; }, 'warn');
+    let siteNote = $('pl-site-note');
+    if (!siteNote) { siteNote = make('p', 'pl-note'); siteNote.id = 'pl-site-note'; $('pl-probs').after(siteNote); }
+    siteNote.textContent = 'No website / Social page only find businesses that have no real website at all (no site on Google, or only a Facebook/Instagram page). They need a phone number and at least 5 Google reviews, so inactive listings are skipped. These leads have no email, so they are for calling and WhatsApp.';
     $('pl-pages').value = String(st.pages);
     $('pl-extra-cats').value = st.extraCats;
 

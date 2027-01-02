@@ -12,6 +12,8 @@ CITY = "Mumbai"
 WEBSITE_TIMEOUT_SECONDS = 15
 
 ONLY_SAVE_PROBLEMS = {"SOCIAL_MEDIA_AS_WEBSITE"}
+# A business with no real website is only worth calling if it looks active, so it needs a few Google reviews.
+MIN_RATINGS_NO_SITE = 5
 
 SHEET_HEADERS = [
     "Timestamp", "City", "Area", "Profession", "Business Name",
@@ -404,6 +406,12 @@ def make_row(place, area, profession):
 
     if problem not in ONLY_SAVE_PROBLEMS:
         return None
+
+    if problem in ("NO_WEBSITE", "SOCIAL_MEDIA_AS_WEBSITE"):
+        if int(place.get("userRatingCount") or 0) < MIN_RATINGS_NO_SITE:
+            return None
+        if problem == "NO_WEBSITE" and not phone:
+            return None
 
     # Fetch page once and reuse HTML for all contact extractions
     page_html = ""

@@ -1084,7 +1084,7 @@ CITY_AREAS = {
 # Country code for cities that are outside India.
 CITY_REGION = {"New York": "US", "Los Angeles": "US", "Chicago": "US", "Houston": "US", "Phoenix": "US", "Philadelphia": "US", "San Antonio": "US", "San Diego": "US", "Dallas": "US", "San Jose": "US", "Austin": "US", "San Francisco": "US", "Seattle": "US", "Denver": "US", "Boston": "US", "Atlanta": "US", "Miami": "US", "Las Vegas": "US", "Washington DC": "US", "Toronto": "CA", "Montreal": "CA", "Vancouver": "CA", "Calgary": "CA", "Edmonton": "CA", "Ottawa": "CA", "Mississauga": "CA", "Brampton": "CA", "Winnipeg": "CA", "Quebec City": "CA", "Hamilton": "CA", "Dubai": "AE", "London": "GB"}
 
-ALLOWED_PROBLEMS = {'BAD_SSL', 'DOMAIN_PARKED', 'HOSTING_EXPIRED', 'WEBSITE_DOWN', 'NO_HTTPS', 'NOT_MOBILE_FRIENDLY'}
+ALLOWED_PROBLEMS = {'BAD_SSL', 'DOMAIN_PARKED', 'HOSTING_EXPIRED', 'WEBSITE_DOWN', 'NO_HTTPS', 'NOT_MOBILE_FRIENDLY', 'NO_WEBSITE', 'SOCIAL_MEDIA_AS_WEBSITE'}
 CONTACT_FIELDS = ('Phone Number', 'WhatsApp', 'Instagram Handle', 'Social Media Link')
 MAX_SEARCHES = 5000
 FREE_MONTHLY_LIMIT = int(os.environ.get('FREE_MONTHLY_LIMIT', '7000'))  # Enterprise-tier free calls on Google's India pricing
@@ -1113,7 +1113,7 @@ def shared_row(record, problems, international=False):
     if international:
         return None
     fields = CONTACT_FIELDS
-    if (record.get('Website Problem') not in problems or not record.get('Website URL')
+    if (record.get('Website Problem') not in problems or (not record.get('Website URL') and record.get('Website Problem') != 'NO_WEBSITE')
         or not record.get('Business Name') or not any(record.get(field) for field in fields)):
         return None
     return [record.get(field,'') for field in HEADERS[:13]]
@@ -1123,7 +1123,7 @@ def private_row(record, problems, international=False):
     # India: email plus optional social links, but no phone or WhatsApp, stays out of the public CRM.
     # International: any lead with an email OR a social link goes here (never to the public CRM); phone is a bonus.
     has_contact = record.get('Email') or (international and (record.get('Instagram Handle') or record.get('Social Media Link')))
-    if (record.get('Website Problem') not in problems or not record.get('Website URL')
+    if (record.get('Website Problem') not in problems or (not record.get('Website URL') and record.get('Website Problem') != 'NO_WEBSITE')
         or not record.get('Business Name') or not has_contact
         or (not international and (record.get('Phone Number') or record.get('WhatsApp')))):
         return None
